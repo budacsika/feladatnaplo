@@ -1087,6 +1087,11 @@ tmw95vmnn709k;2026.11.09;Admin felhasználót létre kell hozni magamnak.;nyitot
   if (idMc) { await c_clickIn(`#list [data-id="${idMc}"] .chip.cat`); await page.waitForSelector('#catMenu'); await c_clickIn('#catMenu [data-name="Hibakeresés"]'); await sleep(500); }
   const c_tmT = await page.$$eval('#tmBody .tm-card h3', e => e.map(x => x.textContent));
   assert(c_tmT.includes('Mennyi időt vitt el egy-egy kategória?'), 'a térképen kategória-kártya: ' + c_tmT.join(' | '));
+  const c_lay = () => page.evaluate(() => { const cs = [...document.querySelectorAll('#tmBody .tm-card')].filter(c => /kategória\?|megbízó\?/.test(c.querySelector('h3').textContent)).map(c => c.getBoundingClientRect()); const svgW = [...document.querySelectorAll('#tmBody .tm-pair svg')].map(v => v.getBoundingClientRect().right); return { n: cs.length, sameRow: cs.length === 2 && Math.abs(cs[0].top - cs[1].top) < 2, side: cs.length === 2 && cs[1].left > cs[0].right - 2, pair: !!document.querySelector('#tmBody .tm-pair'), cardRight: cs.map(c => c.right), svgW }; });
+  const lay = await c_lay();
+  assert(lay.n === 2 && lay.sameRow && lay.side && lay.pair, 'széles képernyőn a kategória- és a megbízó-kártya egymás mellett áll: ' + JSON.stringify(lay));
+  assert(lay.svgW.every((r, i) => r <= lay.cardRight[i] + 1), 'a diagramok nem lógnak ki a kártyából: ' + JSON.stringify(lay));
+  await page.evaluate(() => document.querySelector('#tmBody .tm-pair').scrollIntoView()); await (await page.$('#tmBody .tm-pair')).screenshot({ path: path.resolve(OUT, 'shot-cat-pair.png') });
   const c_bar = await page.$eval('#tmBody .tm-card:nth-of-type(n) rect.m[style*="fill"]', e => e.getAttribute('style')).catch(() => null);
   assert(c_bar && /#[0-9a-f]{6}/i.test(c_bar), 'a sáv a kategória színével: ' + c_bar);
   await (await page.$('#list [data-id="' + idBc + '"]')).screenshot({ path: path.resolve(OUT, 'shot-cat-row.png') });
@@ -1094,6 +1099,7 @@ tmw95vmnn709k;2026.11.09;Admin felhasználót létre kell hozni magamnak.;nyitot
   await (await page.$('#tmBody .tm-card:has(rect.m[style*="fill"])')).screenshot({ path: path.resolve(OUT, 'shot-cat-tmap.png') });
   // 390 px: nincs kilógás (űrlap-választó, panel, menü)
   await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2 }); await sleep(300);
+  { const l2 = await c_lay(); assert(l2.n === 2 && !l2.pair && !l2.sameRow, '390px: a két kártya egymás alatt: ' + JSON.stringify(l2)); }
   await page.click('#btnCat'); await sleep(300);
   await c_clickIn(`#list [data-id="${idBc}"] .chip.cat`); await page.waitForSelector('#catMenu'); await sleep(200);
   const c_w2 = await page.evaluate(() => { const W = innerWidth + 1; return { bad: [...document.querySelectorAll('#catp, #catpBody, .crow, #catMenu, .cmd-cat, #catPick, #catFilter')].filter(e => e.getBoundingClientRect().right > W || e.getBoundingClientRect().left < -1).map(e => e.id || e.className), sw: document.documentElement.scrollWidth, iw: innerWidth }; });

@@ -499,6 +499,7 @@ button.hm-c:hover{outline:1px solid var(--ink)}
 .tm-tile .v{font-size:22px;line-height:1.15;white-space:nowrap;margin-top:2px;color:var(--ink)}
 .tm-tile .s{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tm-card{margin-top:16px}
+.tm-pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 24px;align-items:start} .tm-pair .tm-card{min-width:0}
 .tm-card h3,.tmap #tmBody>h3{margin:0 0 2px;font-size:13px;font-weight:600;color:var(--ink)}
 .tm-card .cap{margin:0 0 6px;font-size:11.5px;color:var(--muted);text-transform:none;letter-spacing:0}
 .tm-leg{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:11px;color:var(--muted);margin:0 0 4px}
@@ -779,7 +780,7 @@ button.hm-c:hover{outline:1px solid var(--ink)}
 'use strict';
 (() => {
   // src/state.js
-  var VERSION = true ? "2.17.0" : "dev";
+  var VERSION = true ? "2.17.1" : "dev";
   var FILE_NAME = "feladatnaplo.csv";
   var BACKUP_DIR = "mentesek";
   var BACKUP_KEEP = 60;
@@ -2286,13 +2287,15 @@ button.hm-c:hover{outline:1px solid var(--ink)}
     });
     if (m.lead.length > MAXLEAD) htmlEl("p", "tm-more", `+ ${m.lead.length - MAXLEAD} tov\xE1bbi feladat (a t\xE1bl\xE1zat n\xE9zetben mind l\xE1tszik)`, host);
   }
+  var PAIR_MIN = 900;
+  var PAIR_GAP = 24;
   var MAXCLI = 10;
   var pctTxt = (sh) => {
     const p = sh * 100;
     return (p > 0 && p < 1 ? "<1" : Math.round(p)) + "%";
   };
   function drawClients(host, m, W, o = {}) {
-    const all = o.rows || m.clients, noun = o.noun || "megb\xEDz\xF3", rows = all.slice(0, MAXCLI), narrow = W < 640, labW = narrow ? 0 : Math.min(200, Math.round(W * 0.24)), valW = narrow ? 0 : 130, x0 = labW + 8, pw = W - x0 - valW - 6;
+    const all = o.rows || m.clients, noun = o.noun || "megb\xEDz\xF3", rows = all.slice(0, MAXCLI), narrow = W < 520, labW = narrow ? 0 : Math.min(200, Math.round(W * 0.24)), valW = narrow ? 0 : 130, x0 = labW + 8, pw = W - x0 - valW - 6;
     const pitch = narrow ? 44 : 30, bh = narrow ? 12 : 14, H = rows.length * pitch + 4, max = Math.max(...rows.map((r) => r.ms), 1);
     const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "M\xE9rt id\u0151 " + (o.by || "megb\xEDz\xF3nk\xE9nt") });
     svg.style.height = H + "px";
@@ -2482,8 +2485,8 @@ button.hm-c:hover{outline:1px solid var(--ink)}
       drawTables(host, m, pr.detail);
       return;
     }
-    const card = (title, cap) => {
-      const c = htmlEl("section", "tm-card", null, host);
+    const card = (title, cap, parent = host) => {
+      const c = htmlEl("section", "tm-card", null, parent);
       htmlEl("h3", "", title, c);
       htmlEl("p", "cap", cap, c);
       return c;
@@ -2504,8 +2507,10 @@ button.hm-c:hover{outline:1px solid var(--ink)}
       drawDaily(card(m.bars.some((b) => b.tasks === null) ? "Mennyit dolgoztam hetente?" : "Mennyit dolgoztam naponta?", m.bars.some((b) => b.tasks === null) ? "Egy oszlop = egy h\xE9t (h\xE9tf\u0151t\u0151l) m\xE9rt munkaideje." : "Egy oszlop = egy nap m\xE9rt munkaideje."), m, W);
       drawHours(card("Mikor dolgozom a nap folyam\xE1n?", "A m\xE9rt id\u0151 a nap \xF3r\xE1ira elosztva (helyi id\u0151)."), m, W);
     }
-    if (m.cats.some((c) => !c.none)) drawClients(card("Mennyi id\u0151t vitt el egy-egy kateg\xF3ria?", "A m\xE9rt munka megoszl\xE1sa kateg\xF3ri\xE1k szerint (hibakeres\xE9s, \xFAj fejleszt\xE9s, rendszeres, saj\xE1t). A sz\xFCrk\xE9sk\xE9k s\xE1v a kateg\xF3ria n\xE9lk\xFCli feladatokat jel\xF6li."), m, W, { rows: m.cats, noun: "kateg\xF3ria", by: "kateg\xF3ri\xE1nk\xE9nt", color: (r) => colorOf(r.name, st.cats) });
-    if (m.clients.length) drawClients(card("Mennyi id\u0151t vitt el egy-egy megb\xEDz\xF3?", "A m\xE9rt munka megoszl\xE1sa megb\xEDz\xF3k szerint (az sz\xE1m\xEDt, amelyik feladaton a munkamenet futott). A sz\xFCrk\xE9sk\xE9k s\xE1v a megb\xEDz\xF3 n\xE9lk\xFCli feladatokat jel\xF6li."), m, W);
+    const hasCat = m.cats.some((c) => !c.none), pair = hasCat && m.clients.length > 0 && W >= PAIR_MIN, cw = pair ? Math.floor((W - PAIR_GAP) / 2) : W;
+    const row = pair ? htmlEl("div", "tm-pair", null, host) : host;
+    if (hasCat) drawClients(card("Mennyi id\u0151t vitt el egy-egy kateg\xF3ria?", "A m\xE9rt munka megoszl\xE1sa kateg\xF3ri\xE1k szerint (hibakeres\xE9s, \xFAj fejleszt\xE9s, rendszeres, saj\xE1t). A sz\xFCrk\xE9sk\xE9k s\xE1v a kateg\xF3ria n\xE9lk\xFCli feladatokat jel\xF6li.", row), m, cw, { rows: m.cats, noun: "kateg\xF3ria", by: "kateg\xF3ri\xE1nk\xE9nt", color: (r) => colorOf(r.name, st.cats) });
+    if (m.clients.length) drawClients(card("Mennyi id\u0151t vitt el egy-egy megb\xEDz\xF3?", "A m\xE9rt munka megoszl\xE1sa megb\xEDz\xF3k szerint (az sz\xE1m\xEDt, amelyik feladaton a munkamenet futott). A sz\xFCrk\xE9sk\xE9k s\xE1v a megb\xEDz\xF3 n\xE9lk\xFCli feladatokat jel\xF6li.", row), m, cw);
     const c2 = card("\xC1tfut\xE1si id\u0151 \xE9s t\xE9nyleges r\xE1ford\xEDt\xE1s", "Az \xE1tfut\xE1si id\u0151 a l\xE9trehoz\xE1st\xF3l az utols\xF3 lez\xE1r\xE1sig (vagy a mostig) tart, a r\xE1ford\xEDt\xE1s csak a m\xE9rt munka.");
     legend(c2, [
       [(sv) => svgEl("rect", { x: 1, y: 3, width: 16, height: 8, rx: 3, class: "tm-ctx" }, sv), "\xE1tfut\xE1si id\u0151"],

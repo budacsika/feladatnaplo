@@ -120,9 +120,10 @@ function drawLead(host, m, W){
 }
 
 /* ---------- ráfordítás megbízónként ---------- */
+const PAIR_MIN = 900, PAIR_GAP = 24;   // ennél szélesebb térképen a kategória- és a megbízó-kártya egymás mellett áll
 const MAXCLI = 10, pctTxt = sh => { const p = sh * 100; return (p > 0 && p < 1 ? '<1' : Math.round(p)) + '%'; };
 function drawClients(host, m, W, o = {}){
-  const all = o.rows || m.clients, noun = o.noun || 'megbízó', rows = all.slice(0, MAXCLI), narrow = W < 640, labW = narrow ? 0 : Math.min(200, Math.round(W * .24)), valW = narrow ? 0 : 130, x0 = labW + 8, pw = W - x0 - valW - 6;
+  const all = o.rows || m.clients, noun = o.noun || 'megbízó', rows = all.slice(0, MAXCLI), narrow = W < 520, labW = narrow ? 0 : Math.min(200, Math.round(W * .24)), valW = narrow ? 0 : 130, x0 = labW + 8, pw = W - x0 - valW - 6;
   const pitch = narrow ? 44 : 30, bh = narrow ? 12 : 14, H = rows.length * pitch + 4, max = Math.max(...rows.map(r => r.ms), 1);
   const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Mért idő ' + (o.by || 'megbízónként') }); svg.style.height = H + 'px'; host.appendChild(svg);
   rows.forEach((r, i) => {
@@ -238,7 +239,7 @@ export function renderTimemap(){
   if (!m.days.length) { htmlEl('p', 'tm-empty', pr.none + ' Az időmérést a feladat ▶ gombjával indíthatod; a mért idők itt jelennek meg.', host); return; }
   drawTiles(host, m);
   if (tv) { drawTables(host, m, pr.detail); return; }
-  const card = (title, cap) => { const c = htmlEl('section', 'tm-card', null, host); htmlEl('h3', '', title, c); htmlEl('p', 'cap', cap, c); return c; };
+  const card = (title, cap, parent = host) => { const c = htmlEl('section', 'tm-card', null, parent); htmlEl('h3', '', title, c); htmlEl('p', 'cap', cap, c); return c; };
   if (pr.detail) {
     const c1 = card('Mikor és mire ment el a munkaidő?', 'Egy sáv = egy munkamenet. Egy sor = egy feladat. Az idő a nap órái szerint halad.');
     legend(c1, [
@@ -252,8 +253,11 @@ export function renderTimemap(){
     drawDaily(card(m.bars.some(b => b.tasks === null) ? 'Mennyit dolgoztam hetente?' : 'Mennyit dolgoztam naponta?', m.bars.some(b => b.tasks === null) ? 'Egy oszlop = egy hét (hétfőtől) mért munkaideje.' : 'Egy oszlop = egy nap mért munkaideje.'), m, W);
     drawHours(card('Mikor dolgozom a nap folyamán?', 'A mért idő a nap óráira elosztva (helyi idő).'), m, W);
   }
-  if (m.cats.some(c => !c.none)) drawClients(card('Mennyi időt vitt el egy-egy kategória?', 'A mért munka megoszlása kategóriák szerint (hibakeresés, új fejlesztés, rendszeres, saját). A szürkéskék sáv a kategória nélküli feladatokat jelöli.'), m, W, { rows: m.cats, noun: 'kategória', by: 'kategóriánként', color: r => colorOf(r.name, st.cats) });
-  if (m.clients.length) drawClients(card('Mennyi időt vitt el egy-egy megbízó?', 'A mért munka megoszlása megbízók szerint (az számít, amelyik feladaton a munkamenet futott). A szürkéskék sáv a megbízó nélküli feladatokat jelöli.'), m, W);
+  // kategória és megbízó egymás mellett (két oszlop), ha elfér; keskeny kijelzőn egymás alatt
+  const hasCat = m.cats.some(c => !c.none), pair = hasCat && m.clients.length > 0 && W >= PAIR_MIN, cw = pair ? Math.floor((W - PAIR_GAP) / 2) : W;
+  const row = pair ? htmlEl('div', 'tm-pair', null, host) : host;
+  if (hasCat) drawClients(card('Mennyi időt vitt el egy-egy kategória?', 'A mért munka megoszlása kategóriák szerint (hibakeresés, új fejlesztés, rendszeres, saját). A szürkéskék sáv a kategória nélküli feladatokat jelöli.', row), m, cw, { rows: m.cats, noun: 'kategória', by: 'kategóriánként', color: r => colorOf(r.name, st.cats) });
+  if (m.clients.length) drawClients(card('Mennyi időt vitt el egy-egy megbízó?', 'A mért munka megoszlása megbízók szerint (az számít, amelyik feladaton a munkamenet futott). A szürkéskék sáv a megbízó nélküli feladatokat jelöli.', row), m, cw);
   const c2 = card('Átfutási idő és tényleges ráfordítás', 'Az átfutási idő a létrehozástól az utolsó lezárásig (vagy a mostig) tart, a ráfordítás csak a mért munka.');
   legend(c2, [
     [sv => svgEl('rect', { x: 1, y: 3, width: 16, height: 8, rx: 3, class: 'tm-ctx' }, sv), 'átfutási idő'], [sv => svgEl('rect', { x: 1, y: 3, width: 16, height: 8, rx: 3, class: 'tm-bar' }, sv), 'ráfordítás (mért munka)']
