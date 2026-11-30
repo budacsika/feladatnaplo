@@ -778,6 +778,13 @@ tmw95vmnn709k;2026.11.09;Admin felhasználót létre kell hozni magamnak.;nyitot
   await (await page.$('#heat')).screenshot({ path: path.resolve(OUT, 'shot-heat-390.png') });
   await page.setViewport({ width: 1280, height: 1000 });
 
+  // 20) beszúrás-védelem: a feladat szövegében lévő HTML nem fut le, nem rajzolódik ki elemként
+  await page.type('#fText', '<img src=x onerror="window.__xss=1"> "idézet" & <b>félkövér</b>'); await page.click('#addForm .primary');
+  await page.waitForFunction(() => document.body.innerText.includes('félkövér')); await sleep(300);
+  assert.strictEqual(await page.evaluate(() => window.__xss), undefined, 'a szövegbe írt HTML nem hajtódik végre');
+  assert.strictEqual(await page.$$eval('#list img, #list task b, #list .task b', e => e.length), 0, 'a szöveg nem alakul elemmé a listában');
+  assert.strictEqual(await page.evaluate(() => document.querySelectorAll('#journalBody img, #tmBody img, #today img').length), 0, 'sem a naplóban, sem a Mai sávban, sem a térképen');
+
   assert.deepStrictEqual(errors, [], 'nincs JS hiba: ' + errors.join(' | '));
   console.log('UI teszt rendben ✔');
   await browser.close();
