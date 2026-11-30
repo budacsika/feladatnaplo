@@ -457,6 +457,20 @@ button.hm-c:hover{outline:1px solid var(--ink)}
 .bell:hover{opacity:.85} .bell.on{opacity:1;filter:none;border-color:var(--gold);box-shadow:0 0 10px rgba(255,194,51,.35)}
 @media print{ .notif{display:none!important} }
 
+/* napló: jegyzet-felvitel és feladatonkénti összkép */
+.jnote{display:flex;flex-wrap:wrap;gap:8px;padding:8px 0 12px;border-bottom:1px solid var(--line);margin-bottom:8px}
+.jnote select{flex:1 1 230px;width:auto;min-width:0} .jnote #jText{flex:3 1 300px;width:auto}
+.jnote input[type=time]{flex:0 0 112px;padding:8px 8px;border:1px solid var(--line);border-radius:3px;background:rgba(2,10,16,.72);color:var(--ink);color-scheme:dark}
+.jsum{margin:2px 0 12px} .jsum .cap,.jlh{margin:0 0 6px}
+.jlh{margin-top:8px}
+.jtask{padding:7px 0;border-top:1px solid rgba(80,200,255,.08)} .jtask:first-of-type{border-top:0}
+.jtask.gone{opacity:.6}
+.jth{display:flex;flex-wrap:wrap;gap:2px 14px;align-items:baseline;justify-content:space-between} .jth b{font-weight:600;font-size:12.5px} .jth .mono{color:var(--cyan);font-size:11px;white-space:nowrap}
+.jnotes{list-style:none;margin:4px 0 0;padding:0}
+.jnotes li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;padding:2px 0;font-size:12.5px;color:var(--ink)}
+.jnotes time{font:11px var(--mono);color:var(--muted);padding-top:1px} .jnotes small{color:var(--gold);font-size:10px;letter-spacing:.08em;text-transform:uppercase}
+@media (max-width:620px){ .jnote input[type=time]{flex:1 1 112px} .jnote .mini{flex:1 1 100%;padding:9px} }
+
 /* megjegyzések */
 .cmt{display:block;margin-top:3px;font-size:12px;color:var(--gold);opacity:.9;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .task.done .cmt{display:none}
@@ -670,6 +684,12 @@ button.hm-c:hover{outline:1px solid var(--ink)}
     <div class="ph"><span class="cap">Napló · mi történt aznap</span>
       <span class="jnav"><button type="button" class="mini" id="jPrev" title="Előző nap" aria-label="Előző nap">‹</button><input type="date" id="jDay" aria-label="Nap"><button type="button" class="mini" id="jNext" title="Következő nap" aria-label="Következő nap">›</button><button type="button" class="mini" id="jToday">ma</button></span>
       <span class="rng mono" id="jCount"></span><button type="button" class="mini jclose" id="journalClose">elrejtés</button></div>
+    <form id="jNote" class="jnote" autocomplete="off">
+      <select id="jTask" aria-label="Melyik feladathoz tartozik a jegyzet"></select>
+      <input type="text" id="jText" maxlength="300" placeholder="Jegyzet a feladathoz (pl. levelek átnézve, Mantis #1234 lezárva)…" aria-label="Jegyzet">
+      <input type="time" id="jTime" aria-label="Időpont" title="Üresen: most">
+      <button type="submit" class="mini">Jegyzet</button>
+    </form>
     <div id="journalBody"></div>
   </section>
 
@@ -709,7 +729,7 @@ button.hm-c:hover{outline:1px solid var(--ink)}
 'use strict';
 (() => {
   // src/state.js
-  var VERSION = true ? "2.14.0" : "dev";
+  var VERSION = true ? "2.15.0" : "dev";
   var FILE_NAME = "feladatnaplo.csv";
   var BACKUP_DIR = "mentesek";
   var BACKUP_KEEP = 60;
@@ -771,7 +791,7 @@ button.hm-c:hover{outline:1px solid var(--ink)}
     dirtyT: false,
     booted: false
   };
-  var ui = { alertFlag: false, tplEdit: null, tplDraft: null, search: "", status: "all", period: "all", dayState: /* @__PURE__ */ new Map(), groupState: /* @__PURE__ */ new Map(), histOpen: /* @__PURE__ */ new Set(), noteOpen: null, noteDraft: "" };
+  var ui = { jTask: "", alertFlag: false, tplEdit: null, tplDraft: null, search: "", status: "all", period: "all", dayState: /* @__PURE__ */ new Map(), groupState: /* @__PURE__ */ new Map(), histOpen: /* @__PURE__ */ new Set(), noteOpen: null, noteDraft: "" };
   var ov = { w: 0, m: 0, tm: (() => {
     try {
       const v = localStorage.getItem(LS_TM);
@@ -1278,6 +1298,25 @@ button.hm-c:hover{outline:1px solid var(--ink)}
       if (e.mezo === "feladat" || e.mezo === "letrehozva" || e.mezo === "visszaallitva") return e.uj;
     }
     return "";
+  }
+  function taskRollup(tasks, hist, msBy, day) {
+    const byId = new Map(tasks.map((t) => [t.id, t])), rows = /* @__PURE__ */ new Map(), names = /* @__PURE__ */ new Map();
+    for (const e of hist) if (e.feladat) {
+      if (e.mezo === "letrehozva" || e.mezo === "feladat" || e.mezo === "visszaallitva") names.set(e.feladat, e.uj);
+      else if (e.mezo === "torolve" && !names.has(e.feladat)) names.set(e.feladat, e.regi);
+    }
+    const row = (id) => {
+      let r = rows.get(id);
+      if (!r) {
+        const t = byId.get(id);
+        rows.set(id, r = { id, name: t ? t.feladat : names.get(id) || "(t\xF6r\xF6lt feladat)", ms: msBy.get(id) || 0, notes: [], gone: !t });
+      }
+      return r;
+    };
+    for (const [id, ms] of msBy) if (ms >= 3e4) row(id);
+    for (const e of hist) if (e.mezo === "megjegyzes" && str(e.uj).trim() && str(e.idopont).slice(0, 10) === day) row(e.feladat).notes.push({ at: e.idopont, text: str(e.uj), pause: e.regi === "szunet" });
+    for (const r of rows.values()) r.notes.sort((a, b) => a.at < b.at ? -1 : a.at > b.at ? 1 : 0);
+    return [...rows.values()].sort((a, b) => b.ms - a.ms || b.notes.length - a.notes.length || a.name.localeCompare(b.name, "hu"));
   }
   function journalDay(tasks, hist, day) {
     const by = /* @__PURE__ */ new Map();
@@ -2516,263 +2555,6 @@ button.hm-c:hover{outline:1px solid var(--ink)}
     sc.scrollLeft = sc.scrollWidth;
   }
 
-  // src/journal.js
-  function renderJournal() {
-    $("#journal").hidden = !ov.journal;
-    $("#btnJournal").setAttribute("aria-pressed", String(ov.journal));
-    if (!ov.journal) return;
-    const day = ov.jDay || todayStr(), inp = $("#jDay");
-    if (document.activeElement !== inp) inp.value = day;
-    const ev = journalDay(st.tasks, st.hist, day);
-    $("#jCount").textContent = ev.length ? `${ev.length} esem\xE9ny` : "";
-    $("#journalBody").innerHTML = ev.length ? `<ol class="jl">${ev.map((x) => `<li${x.old || x.gone ? ` class="${x.old ? "old" : ""}${x.gone ? " gone" : ""}"` : ""}><time>${esc(x.at.slice(11, 16))}</time><span class="jt">${esc(x.text)}</span><span class="jx">${esc(clip(x.task, 90))}</span></li>`).join("")}</ol>` : `<div class="empty sm">${day === todayStr() ? "Ma m\xE9g nincs r\xF6gz\xEDtett esem\xE9ny." : "Ezen a napon nincs r\xF6gz\xEDtett esem\xE9ny."}</div>`;
-  }
-  function setJournal(on) {
-    ov.journal = on;
-    try {
-      localStorage.setItem(LS_JRN, on ? "1" : "0");
-    } catch {
-    }
-    renderJournal();
-    if (on) $("#journal").scrollIntoView({ behavior: "smooth", block: "nearest" });
-  }
-  function setJournalDay(ds) {
-    if (ds && ds >= "2000-01-01") {
-      ov.jDay = ds;
-      renderJournal();
-    }
-  }
-  function shiftJournal(n) {
-    const d = /* @__PURE__ */ new Date((ov.jDay || todayStr()) + "T12:00:00");
-    d.setDate(d.getDate() + n);
-    setJournalDay(dstr(d));
-  }
-
-  // src/status.js
-  var toastTimer;
-  function toast(msg, action, fn) {
-    const el = $("#toast");
-    el.textContent = "";
-    const sp = document.createElement("span");
-    sp.textContent = msg;
-    el.append(sp);
-    if (action) {
-      const b = document.createElement("button");
-      b.type = "button";
-      b.textContent = action;
-      b.onclick = () => {
-        fn();
-        el.classList.remove("show");
-      };
-      el.append(b);
-    }
-    el.classList.add("show");
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.remove("show"), action ? 7e3 : 4500);
-  }
-  function errText(e) {
-    if (!e) return "";
-    if (e.name === "NoModificationAllowedError" || e.name === "InvalidStateError") return "a f\xE1jl z\xE1rolt (nyitva van Excelben?)";
-    if (e.name === "NotAllowedError") return "nincs \xEDr\xE1si enged\xE9ly";
-    if (e.name === "NotFoundError") return "a mappa vagy f\xE1jl nem tal\xE1lhat\xF3";
-    return e.message || String(e);
-  }
-  function renderStatus() {
-    let cls = "warn", txt = "";
-    const name = st.dir ? st.dir.name : "";
-    if (st.saving || (st.dirty || st.dirtyP) && st.mode === "folder" && !st.err) txt = "Ment\xE9s\u2026";
-    else if (st.err) {
-      cls = "err";
-      txt = "Ment\xE9si hiba: " + errText(st.err) + " \u2013 kattints az \xFAjrapr\xF3b\xE1l\xE1shoz";
-    } else if (st.mode === "folder") {
-      cls = "ok";
-      const d = st.savedAt;
-      txt = `Mentve \xB7 ${name}/${FILE_NAME}` + (d ? ` \xB7 ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}` : "");
-    } else if (st.mode === "needperm") txt = `Kattints a csatlakoz\xE1shoz: ${name}`;
-    else if (st.mode === "none") txt = "Nincs mappa kiv\xE1lasztva \u2013 most csak a b\xF6ng\xE9sz\u0151ben t\xE1rol\xF3dik. Kattints ide!";
-    else if (st.mode === "blocked") {
-      cls = "err";
-      txt = "A CSV form\xE1tuma ismeretlen \u2013 nem \xEDrtam fel\xFCl. Kattints m\xE1sik mappa v\xE1laszt\xE1s\xE1hoz.";
-    } else if (st.mode === "unsupported") {
-      cls = "err";
-      txt = "Ez a b\xF6ng\xE9sz\u0151 nem tud mapp\xE1ba menteni \u2013 haszn\xE1lj Edge-et vagy Chrome-ot";
-    }
-    const p = $("#pill");
-    p.className = "pill " + cls;
-    p.querySelector("span").textContent = txt;
-    p.title = txt;
-  }
-
-  // src/notify-model.js
-  var LEADS = [15, 30, 60, 120];
-  var OVER_WINDOW = 2 * 36e5;
-  var MORNING = 8;
-  var SENT_KEEP = 14 * 864e5;
-  var hm3 = (ms) => {
-    const d = new Date(ms);
-    return pad(d.getHours()) + ":" + pad(d.getMinutes());
-  };
-  var clip3 = (s, n = 90) => String(s).length > n ? String(s).slice(0, n - 1) + "\u2026" : String(s);
-  function pendingAlerts(tasks, now, lead, sent = {}) {
-    const out = [], nd = new Date(now), today = `${nd.getFullYear()}-${pad(nd.getMonth() + 1)}-${pad(nd.getDate())}`, morning = nd.getHours() >= MORNING;
-    const yd = new Date(nd.getFullYear(), nd.getMonth(), nd.getDate() - 1), yday = `${yd.getFullYear()}-${pad(yd.getMonth() + 1)}-${pad(yd.getDate())}`;
-    for (const t of tasks) {
-      if (t.statusz === "kesz" || isParked(t) || !t.hatarido) continue;
-      const di = dueInfo(t, now);
-      if (!di) continue;
-      let stage = "", text = "";
-      if (di.hasTime) {
-        if (di.diff > 0 && di.diff <= lead * 6e4) {
-          stage = "pre";
-          text = `${clip3(t.feladat)} \u2013 ${fmtLeft(di.diff)} m\xFAlva (${hm3(di.due)})`;
-        } else if (di.diff <= 0 && di.diff > -OVER_WINDOW) {
-          stage = "over";
-          text = `Lej\xE1rt: ${clip3(t.feladat)} (${hm3(di.due)})`;
-        }
-      } else if (morning) {
-        if (t.hatarido === today) {
-          stage = "day";
-          text = `Ma lej\xE1r: ${clip3(t.feladat)}`;
-        } else if (t.hatarido === yday) {
-          stage = "overday";
-          text = `Tegnap lej\xE1rt: ${clip3(t.feladat)}`;
-        }
-      }
-      if (!stage) continue;
-      const key = `${t.id}|${t.hatarido}|${stage}`;
-      if (sent[key]) continue;
-      out.push({ key, id: t.id, stage, text, due: di.due });
-    }
-    return out.sort((a, b) => a.due - b.due);
-  }
-  function pruneSent(sent, now) {
-    const o = {};
-    for (const k in sent) if (now - sent[k] < SENT_KEEP) o[k] = sent[k];
-    return o;
-  }
-
-  // src/notify.js
-  var load = () => {
-    try {
-      const v = JSON.parse(localStorage.getItem(LS_NOTIF) || "{}");
-      return { on: v.on === true, lead: LEADS.includes(v.lead) ? v.lead : 60 };
-    } catch {
-      return { on: false, lead: 60 };
-    }
-  };
-  var notif = load();
-  var save = () => {
-    try {
-      localStorage.setItem(LS_NOTIF, JSON.stringify(notif));
-    } catch {
-    }
-  };
-  var getSent = () => {
-    try {
-      return JSON.parse(localStorage.getItem(LS_NSENT) || "{}") || {};
-    } catch {
-      return {};
-    }
-  };
-  var putSent = (o) => {
-    try {
-      localStorage.setItem(LS_NSENT, JSON.stringify(o));
-    } catch {
-    }
-  };
-  var supported = () => typeof Notification === "function";
-  var perm = () => supported() ? Notification.permission : "unsupported";
-  function renderNotif() {
-    const b = $("#btnNotif"), sel = $("#notifLead"), on = notif.on, p = perm();
-    b.setAttribute("aria-pressed", String(on));
-    b.classList.toggle("on", on);
-    b.title = !on ? "Hat\xE1rid\u0151-\xE9rtes\xEDt\xE9sek bekapcsol\xE1sa" : p === "granted" ? `\xC9rtes\xEDt\xE9s a hat\xE1rid\u0151 el\u0151tt ${notif.lead} perccel (rendszer\xE9rtes\xEDt\xE9s) \u2013 kikapcsol\xE1s` : `Jelz\xE9s az oldalon bel\xFCl (a rendszer\xE9rtes\xEDt\xE9s nincs enged\xE9lyezve) \u2013 kikapcsol\xE1s`;
-    b.setAttribute("aria-label", b.title);
-    sel.hidden = !on;
-    sel.value = String(notif.lead);
-  }
-  async function toggleNotif() {
-    if (notif.on) {
-      notif.on = false;
-      save();
-      renderNotif();
-      toast("A hat\xE1rid\u0151-\xE9rtes\xEDt\xE9sek kikapcsolva.");
-      return;
-    }
-    let p = perm();
-    if (p === "default") {
-      try {
-        p = await Notification.requestPermission();
-      } catch {
-        p = "denied";
-      }
-    }
-    notif.on = true;
-    save();
-    renderNotif();
-    if (p === "granted") toast(`\xC9rtes\xEDtek a hat\xE1rid\u0151 el\u0151tt ${notif.lead} perccel (a lapnak nyitva kell lennie).`);
-    else toast("Rendszer\xE9rtes\xEDt\xE9s nincs enged\xE9lyezve (" + (p === "unsupported" ? "ez a b\xF6ng\xE9sz\u0151 nem t\xE1mogatja" : "a b\xF6ng\xE9sz\u0151 vagy a f\xE1jl:// c\xEDm letiltja") + "), ez\xE9rt az oldalon bel\xFCl \xE9s a lap c\xEDm\xE9ben jelzek. Rendszer\xE9rtes\xEDt\xE9shez haszn\xE1ld az https-es (pl. GitHub Pages) c\xEDmet.");
-    setTimeout(() => checkDeadlines(), 4800);
-  }
-  function setLead(v) {
-    if (!LEADS.includes(v)) return;
-    notif.lead = v;
-    save();
-    renderNotif();
-    checkDeadlines();
-  }
-  function show(items) {
-    const first = items[0], many = items.length > 3;
-    const title = many ? `Feladatnapl\xF3 \xB7 ${items.length} hat\xE1rid\u0151` : first.stage === "over" || first.stage === "overday" ? "Feladatnapl\xF3 \xB7 lej\xE1rt hat\xE1rid\u0151" : "Feladatnapl\xF3 \xB7 k\xF6zeled\u0151 hat\xE1rid\u0151";
-    const body = many ? items.slice(0, 3).map((i) => i.text).join("\n") + `
-\u2026 \xE9s m\xE9g ${items.length - 3}` : items.map((i) => i.text).join("\n");
-    let sys = false;
-    if (perm() === "granted") {
-      try {
-        const n = new Notification(title, { body, tag: many ? "feladatnaplo-sok" : first.key });
-        n.onclick = () => {
-          try {
-            window.focus();
-          } catch {
-          }
-          flash(first.id);
-          n.close();
-        };
-        sys = true;
-      } catch {
-      }
-    }
-    if (!sys || document.visibilityState === "visible") toast(body.split("\n")[0] + (items.length > 1 ? ` (+${items.length - 1})` : ""), "Mutasd", () => flash(first.id));
-    if (document.visibilityState !== "visible") {
-      ui.alertFlag = true;
-      renderHeader();
-    }
-  }
-  function checkDeadlines(now = Date.now()) {
-    if (!notif.on) return 0;
-    const sent = pruneSent(getSent(), now), items = pendingAlerts(st.tasks, now, notif.lead, sent);
-    if (!items.length) {
-      putSent(sent);
-      return 0;
-    }
-    for (const i of items) sent[i.key] = now;
-    putSent(sent);
-    show(items);
-    return items.length;
-  }
-  window.addEventListener("focus", () => {
-    if (ui.alertFlag) {
-      ui.alertFlag = false;
-      renderHeader();
-    }
-  });
-  document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible" && ui.alertFlag) {
-      ui.alertFlag = false;
-      renderHeader();
-    }
-  });
-
   // src/audit.js
   var snap = null;
   function resetSnap() {
@@ -2979,6 +2761,154 @@ button.hm-c:hover{outline:1px solid var(--ink)}
       }
     }
     return changed;
+  }
+
+  // src/status.js
+  var toastTimer;
+  function toast(msg, action, fn) {
+    const el = $("#toast");
+    el.textContent = "";
+    const sp = document.createElement("span");
+    sp.textContent = msg;
+    el.append(sp);
+    if (action) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = action;
+      b.onclick = () => {
+        fn();
+        el.classList.remove("show");
+      };
+      el.append(b);
+    }
+    el.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove("show"), action ? 7e3 : 4500);
+  }
+  function errText(e) {
+    if (!e) return "";
+    if (e.name === "NoModificationAllowedError" || e.name === "InvalidStateError") return "a f\xE1jl z\xE1rolt (nyitva van Excelben?)";
+    if (e.name === "NotAllowedError") return "nincs \xEDr\xE1si enged\xE9ly";
+    if (e.name === "NotFoundError") return "a mappa vagy f\xE1jl nem tal\xE1lhat\xF3";
+    return e.message || String(e);
+  }
+  function renderStatus() {
+    let cls = "warn", txt = "";
+    const name = st.dir ? st.dir.name : "";
+    if (st.saving || (st.dirty || st.dirtyP) && st.mode === "folder" && !st.err) txt = "Ment\xE9s\u2026";
+    else if (st.err) {
+      cls = "err";
+      txt = "Ment\xE9si hiba: " + errText(st.err) + " \u2013 kattints az \xFAjrapr\xF3b\xE1l\xE1shoz";
+    } else if (st.mode === "folder") {
+      cls = "ok";
+      const d = st.savedAt;
+      txt = `Mentve \xB7 ${name}/${FILE_NAME}` + (d ? ` \xB7 ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}` : "");
+    } else if (st.mode === "needperm") txt = `Kattints a csatlakoz\xE1shoz: ${name}`;
+    else if (st.mode === "none") txt = "Nincs mappa kiv\xE1lasztva \u2013 most csak a b\xF6ng\xE9sz\u0151ben t\xE1rol\xF3dik. Kattints ide!";
+    else if (st.mode === "blocked") {
+      cls = "err";
+      txt = "A CSV form\xE1tuma ismeretlen \u2013 nem \xEDrtam fel\xFCl. Kattints m\xE1sik mappa v\xE1laszt\xE1s\xE1hoz.";
+    } else if (st.mode === "unsupported") {
+      cls = "err";
+      txt = "Ez a b\xF6ng\xE9sz\u0151 nem tud mapp\xE1ba menteni \u2013 haszn\xE1lj Edge-et vagy Chrome-ot";
+    }
+    const p = $("#pill");
+    p.className = "pill " + cls;
+    p.querySelector("span").textContent = txt;
+    p.title = txt;
+  }
+
+  // src/people.js
+  function addPerson(name, announce) {
+    name = normName(name);
+    const ex = exactPerson(name, st.people);
+    if (ex) {
+      if (ex.aktiv === "nem") {
+        ex.aktiv = "igen";
+        queueSave("p");
+        renderPeople();
+      }
+      return ex.nev;
+    }
+    st.people.push({ nev: name, megjegyzes: "", aktiv: "igen" });
+    st.deletedP.delete(pkey(name));
+    queueSave("p");
+    renderPeople();
+    if (announce) toast("\xDAj megb\xEDz\xF3 felv\xE9ve: " + name);
+    return name;
+  }
+  function renamePerson(key, nev, note) {
+    const p = st.people.find((x) => pkey(x.nev) === key);
+    if (!p) return;
+    nev = normName(nev);
+    const nk = pkey(nev);
+    if (!nk) return;
+    note = normName(note);
+    const other = nk !== key ? st.people.find((x) => pkey(x.nev) === nk) : null;
+    const mine = st.tasks.filter((t) => pkey(t.megbizo) === key);
+    if (other && !confirm(`\u201E${other.nev}\u201D m\xE1r szerepel a list\xE1ban. \xD6sszevonjam a kett\u0151t?
+A(z) ${mine.length} feladat a(z) \u201E${other.nev}\u201D al\xE1 ker\xFCl.`)) return;
+    const finalName = other ? other.nev : nev;
+    for (const t of mine) {
+      t.megbizo = finalName;
+      t.modositva = stamp();
+    }
+    if (other) {
+      st.people = st.people.filter((x) => x !== p);
+      st.deletedP.add(key);
+      if (!other.megjegyzes) other.megjegyzes = note;
+    } else {
+      p.nev = nev;
+      p.megjegyzes = note;
+      if (nk !== key) st.deletedP.add(key);
+      st.deletedP.delete(nk);
+    }
+    ov.pEdit = null;
+    if (mine.length) queueSave();
+    queueSave("p");
+    render();
+  }
+  function removePerson(key) {
+    if ((countsByKey().get(key) || 0) > 0) {
+      toast("Van hozz\xE1 feladat \u2013 ink\xE1bb tedd inakt\xEDvv\xE1 (\u23F8).");
+      return;
+    }
+    st.people = st.people.filter((x) => pkey(x.nev) !== key);
+    st.deletedP.add(key);
+    queueSave("p");
+    renderPeople();
+  }
+  function renderPeople() {
+    const box = $("#people");
+    $("#pplToggle").textContent = `megb\xEDz\xF3k (${st.people.length})`;
+    box.hidden = !ov.people;
+    if (!ov.people) return;
+    document.querySelectorAll("#pplPeriod button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.p === ov.pPeriod)));
+    let days = null, rng = "\xF6sszes feladat";
+    if (ov.pPeriod === "w") {
+      days = weekDays(ov.w);
+      rng = `${md2(days[0])} \u2013 ${md2(days[6])}`;
+    } else if (ov.pPeriod === "m") {
+      const m = monthDays(ov.m);
+      days = m.days;
+      rng = m.first.toLocaleDateString("hu-HU", { year: "numeric", month: "long" });
+    }
+    $("#pplRange").textContent = rng;
+    const s = peopleStats(st.tasks, st.people, days), all = countsByKey();
+    const max = Math.max(1, s.none.total, ...s.rows.map((r) => r.total));
+    const bar = (r) => `<span class="sbar" title="${r.done} k\xE9sz, ${r.open} nyitott"><i class="d" style="width:${(100 * r.done / max).toFixed(1)}%"></i><i class="o" style="width:${(100 * r.open / max).toFixed(1)}%"></i></span>`;
+    const nums = (r) => `<b class="mono">${r.total}</b><span class="mono c-gold">${r.open || "\xB7"}</span><span class="mono ${r.over ? "c-red" : "dim"}">${r.over || "\xB7"}</span>`;
+    const row = (r) => {
+      const k = pkey(r.nev);
+      if (ov.pEdit === k) return `<form class="prow edit" data-key="${esc(k)}"><input type="text" name="nev" value="${esc(r.nev)}" aria-label="N\xE9v" autocomplete="off"><input type="text" name="note" value="${esc(r.megjegyzes)}" placeholder="megjegyz\xE9s (pl. ter\xFClet, e-mail)" aria-label="Megjegyz\xE9s" autocomplete="off"><button type="submit" class="mini">Ment\xE9s</button><button type="button" class="mini" data-pact="cancel">M\xE9gse</button></form>`;
+      const used = all.get(k) || 0;
+      return `<div class="prow${r.aktiv ? "" : " off"}" data-key="${esc(k)}">
+      <button type="button" class="pname" data-search="@${esc(r.nev.replace(/\s+/g, ""))}" title="Sz\u0171r\xE9s erre a megb\xEDz\xF3ra${r.megjegyzes ? " \xB7 " + esc(r.megjegyzes) : ""}">${esc(r.nev)}${r.aktiv ? "" : "<small>inakt\xEDv</small>"}${r.megjegyzes ? `<small>${esc(r.megjegyzes)}</small>` : ""}</button>
+      ${bar(r)}${nums(r)}<span class="mono dim">${r.last ? md2(r.last) : "\u2014"}</span>
+      <span class="pact"><button type="button" class="mini" data-pact="edit" title="\xC1tnevez\xE9s, megjegyz\xE9s">\u270E</button><button type="button" class="mini" data-pact="toggle" title="${r.aktiv ? "Inakt\xEDvv\xE1 t\xE9tel (nem aj\xE1nlja fel)" : "\xDAjra akt\xEDv"}">${r.aktiv ? "\u23F8" : "\u25B6"}</button><button type="button" class="mini" data-pact="del" ${used ? 'disabled title="Van hozz\xE1 feladat \u2013 ink\xE1bb tedd inakt\xEDvv\xE1"' : 'title="T\xF6rl\xE9s"'}>\xD7</button></span></div>`;
+    };
+    const withWho = s.rows.reduce((a, r) => a + r.total, 0), total = withWho + s.none.total;
+    box.querySelector("#pplBody").innerHTML = `<div class="prow head cap"><span>Megb\xEDz\xF3</span><span>k\xE9sz / nyitott</span><span>\xF6ssz.</span><span>nyit.</span><span>lej.</span><span>utols\xF3</span><span></span></div>` + s.rows.map(row).join("") + (s.none.total ? `<div class="prow none"><span class="dim">\u2014 nincs megb\xEDz\xF3 megadva</span>${bar(s.none)}${nums(s.none)}<span></span><span></span></div>` : "") + `<div class="prow sum"><span>\xD6sszesen${total ? ` \xB7 ${Math.round(100 * withWho / total)}% megb\xEDz\xF3val` : ""}</span><span></span><b class="mono">${total}</b><span></span><span></span><span></span><span></span></div>`;
   }
 
   // src/autocomplete.js
@@ -3740,98 +3670,273 @@ button.hm-c:hover{outline:1px solid var(--ink)}
     }
   }
 
-  // src/people.js
-  function addPerson(name, announce) {
-    name = normName(name);
-    const ex = exactPerson(name, st.people);
-    if (ex) {
-      if (ex.aktiv === "nem") {
-        ex.aktiv = "igen";
-        queueSave("p");
-        renderPeople();
-      }
-      return ex.nev;
-    }
-    st.people.push({ nev: name, megjegyzes: "", aktiv: "igen" });
-    st.deletedP.delete(pkey(name));
-    queueSave("p");
-    renderPeople();
-    if (announce) toast("\xDAj megb\xEDz\xF3 felv\xE9ve: " + name);
-    return name;
-  }
-  function renamePerson(key, nev, note) {
-    const p = st.people.find((x) => pkey(x.nev) === key);
-    if (!p) return;
-    nev = normName(nev);
-    const nk = pkey(nev);
-    if (!nk) return;
-    note = normName(note);
-    const other = nk !== key ? st.people.find((x) => pkey(x.nev) === nk) : null;
-    const mine = st.tasks.filter((t) => pkey(t.megbizo) === key);
-    if (other && !confirm(`\u201E${other.nev}\u201D m\xE1r szerepel a list\xE1ban. \xD6sszevonjam a kett\u0151t?
-A(z) ${mine.length} feladat a(z) \u201E${other.nev}\u201D al\xE1 ker\xFCl.`)) return;
-    const finalName = other ? other.nev : nev;
-    for (const t of mine) {
-      t.megbizo = finalName;
-      t.modositva = stamp();
-    }
-    if (other) {
-      st.people = st.people.filter((x) => x !== p);
-      st.deletedP.add(key);
-      if (!other.megjegyzes) other.megjegyzes = note;
-    } else {
-      p.nev = nev;
-      p.megjegyzes = note;
-      if (nk !== key) st.deletedP.add(key);
-      st.deletedP.delete(nk);
-    }
-    ov.pEdit = null;
-    if (mine.length) queueSave();
-    queueSave("p");
+  // src/notes.js
+  function addComment(taskId, text, kind, at) {
+    const e = makeComment(taskId, text, kind, at || stamp());
+    if (!e) return false;
+    st.hist.push(e);
+    queueSave("h");
     render();
+    return true;
   }
-  function removePerson(key) {
-    if ((countsByKey().get(key) || 0) > 0) {
-      toast("Van hozz\xE1 feladat \u2013 ink\xE1bb tedd inakt\xEDvv\xE1 (\u23F8).");
+
+  // src/journal.js
+  function taskGroups(day, ev, msBy) {
+    const byId = new Map(st.tasks.map((t) => [t.id, t])), seen = /* @__PURE__ */ new Set(), groups = [];
+    const add = (title, ids) => {
+      const items = [];
+      for (const id of ids) {
+        const t = byId.get(id);
+        if (!t || seen.has(id)) continue;
+        seen.add(id);
+        items.push({ id, label: clip(t.feladat, 80) + (isDone(t) ? " \u2713" : "") });
+      }
+      if (items.length) groups.push({ title, items });
+    };
+    add("Ezen a napon dolgozt\xE1l rajta", [...msBy].filter(([, ms]) => ms >= 3e4).sort((a, b) => b[1] - a[1]).map(([id]) => id));
+    add("Ezen a napon \xE9rintett", ev.map((x) => x.id));
+    add("Nyitott feladatok", st.tasks.filter((t) => !isDone(t) && !isParked(t)).sort((a, b) => (b.letrehozva || b.datum).localeCompare(a.letrehozva || a.datum)).slice(0, 80).map((t) => t.id));
+    return groups;
+  }
+  var lastGroups = "";
+  function renderTaskSelect(groups) {
+    const sel = $("#jTask"), key = JSON.stringify(groups);
+    if (key !== lastGroups && document.activeElement !== sel) {
+      lastGroups = key;
+      sel.innerHTML = groups.length ? groups.map((g) => `<optgroup label="${esc(g.title)}">${g.items.map((i) => `<option value="${esc(i.id)}">${esc(i.label)}</option>`).join("")}</optgroup>`).join("") : '<option value="">(nincs feladat)</option>';
+    }
+    const ids = [...sel.options].map((o) => o.value), act = activeOf(st.sessions);
+    const want = ids.includes(ui.jTask) ? ui.jTask : act && ids.includes(act.feladat_id) ? act.feladat_id : ids[0] || "";
+    if (sel.value !== want) sel.value = want;
+  }
+  function renderJournal() {
+    $("#journal").hidden = !ov.journal;
+    $("#btnJournal").setAttribute("aria-pressed", String(ov.journal));
+    if (!ov.journal) return;
+    const day = ov.jDay || todayStr(), inp = $("#jDay"), now = Date.now();
+    if (document.activeElement !== inp) inp.value = day;
+    const ev = journalDay(st.tasks, st.hist, day);
+    const ww = workStats(st.sessions, st.tasks, [day], now, capOf(live.gap)), msBy = new Map(ww.tasks.map((t) => [t.id, t.ms]));
+    renderTaskSelect(taskGroups(day, ev, msBy));
+    const roll = taskRollup(st.tasks, st.hist, msBy, day);
+    $("#jCount").textContent = ev.length ? `${ev.length} esem\xE9ny` : "";
+    const rollHTML = roll.length ? `<div class="jsum"><div class="cap">Feladatonk\xE9nt</div>${roll.map((r) => `<div class="jtask${r.gone ? " gone" : ""}">
+      <div class="jth"><b>${esc(clip(r.name, 120))}</b><span class="mono">${[r.ms >= 3e4 ? fmtWork(r.ms) + " m\xE9rve" : "", r.notes.length ? r.notes.length + " jegyzet" : ""].filter(Boolean).join(" \xB7 ")}</span></div>
+      ${r.notes.length ? `<ol class="jnotes">${r.notes.map((n) => `<li><time>${esc(n.at.slice(11, 16))}</time><span>${n.pause ? "<small>sz\xFCnet oka</small> " : ""}${esc(n.text)}</span></li>`).join("")}</ol>` : ""}</div>`).join("")}</div>` : "";
+    $("#journalBody").innerHTML = rollHTML + (ev.length ? `<div class="cap jlh">Id\u0151rend</div><ol class="jl">${ev.map((x) => `<li${x.old || x.gone ? ` class="${x.old ? "old" : ""}${x.gone ? " gone" : ""}"` : ""}><time>${esc(x.at.slice(11, 16))}</time><span class="jt">${esc(x.text)}</span><span class="jx">${esc(clip(x.task, 90))}</span></li>`).join("")}</ol>` : `<div class="empty sm">${day === todayStr() ? "Ma m\xE9g nincs r\xF6gz\xEDtett esem\xE9ny." : "Ezen a napon nincs r\xF6gz\xEDtett esem\xE9ny."}</div>`);
+  }
+  function addJournalNote() {
+    const id = $("#jTask").value, text = $("#jText").value, tm = $("#jTime").value, day = ov.jDay || todayStr(), n = /* @__PURE__ */ new Date();
+    if (!id) {
+      toast("V\xE1lassz feladatot a jegyzethez.");
       return;
     }
-    st.people = st.people.filter((x) => pkey(x.nev) !== key);
-    st.deletedP.add(key);
-    queueSave("p");
-    renderPeople();
-  }
-  function renderPeople() {
-    const box = $("#people");
-    $("#pplToggle").textContent = `megb\xEDz\xF3k (${st.people.length})`;
-    box.hidden = !ov.people;
-    if (!ov.people) return;
-    document.querySelectorAll("#pplPeriod button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.p === ov.pPeriod)));
-    let days = null, rng = "\xF6sszes feladat";
-    if (ov.pPeriod === "w") {
-      days = weekDays(ov.w);
-      rng = `${md2(days[0])} \u2013 ${md2(days[6])}`;
-    } else if (ov.pPeriod === "m") {
-      const m = monthDays(ov.m);
-      days = m.days;
-      rng = m.first.toLocaleDateString("hu-HU", { year: "numeric", month: "long" });
+    if (!text.trim()) {
+      $("#jText").focus();
+      return;
     }
-    $("#pplRange").textContent = rng;
-    const s = peopleStats(st.tasks, st.people, days), all = countsByKey();
-    const max = Math.max(1, s.none.total, ...s.rows.map((r) => r.total));
-    const bar = (r) => `<span class="sbar" title="${r.done} k\xE9sz, ${r.open} nyitott"><i class="d" style="width:${(100 * r.done / max).toFixed(1)}%"></i><i class="o" style="width:${(100 * r.open / max).toFixed(1)}%"></i></span>`;
-    const nums = (r) => `<b class="mono">${r.total}</b><span class="mono c-gold">${r.open || "\xB7"}</span><span class="mono ${r.over ? "c-red" : "dim"}">${r.over || "\xB7"}</span>`;
-    const row = (r) => {
-      const k = pkey(r.nev);
-      if (ov.pEdit === k) return `<form class="prow edit" data-key="${esc(k)}"><input type="text" name="nev" value="${esc(r.nev)}" aria-label="N\xE9v" autocomplete="off"><input type="text" name="note" value="${esc(r.megjegyzes)}" placeholder="megjegyz\xE9s (pl. ter\xFClet, e-mail)" aria-label="Megjegyz\xE9s" autocomplete="off"><button type="submit" class="mini">Ment\xE9s</button><button type="button" class="mini" data-pact="cancel">M\xE9gse</button></form>`;
-      const used = all.get(k) || 0;
-      return `<div class="prow${r.aktiv ? "" : " off"}" data-key="${esc(k)}">
-      <button type="button" class="pname" data-search="@${esc(r.nev.replace(/\s+/g, ""))}" title="Sz\u0171r\xE9s erre a megb\xEDz\xF3ra${r.megjegyzes ? " \xB7 " + esc(r.megjegyzes) : ""}">${esc(r.nev)}${r.aktiv ? "" : "<small>inakt\xEDv</small>"}${r.megjegyzes ? `<small>${esc(r.megjegyzes)}</small>` : ""}</button>
-      ${bar(r)}${nums(r)}<span class="mono dim">${r.last ? md2(r.last) : "\u2014"}</span>
-      <span class="pact"><button type="button" class="mini" data-pact="edit" title="\xC1tnevez\xE9s, megjegyz\xE9s">\u270E</button><button type="button" class="mini" data-pact="toggle" title="${r.aktiv ? "Inakt\xEDvv\xE1 t\xE9tel (nem aj\xE1nlja fel)" : "\xDAjra akt\xEDv"}">${r.aktiv ? "\u23F8" : "\u25B6"}</button><button type="button" class="mini" data-pact="del" ${used ? 'disabled title="Van hozz\xE1 feladat \u2013 ink\xE1bb tedd inakt\xEDvv\xE1"' : 'title="T\xF6rl\xE9s"'}>\xD7</button></span></div>`;
-    };
-    const withWho = s.rows.reduce((a, r) => a + r.total, 0), total = withWho + s.none.total;
-    box.querySelector("#pplBody").innerHTML = `<div class="prow head cap"><span>Megb\xEDz\xF3</span><span>k\xE9sz / nyitott</span><span>\xF6ssz.</span><span>nyit.</span><span>lej.</span><span>utols\xF3</span><span></span></div>` + s.rows.map(row).join("") + (s.none.total ? `<div class="prow none"><span class="dim">\u2014 nincs megb\xEDz\xF3 megadva</span>${bar(s.none)}${nums(s.none)}<span></span><span></span></div>` : "") + `<div class="prow sum"><span>\xD6sszesen${total ? ` \xB7 ${Math.round(100 * withWho / total)}% megb\xEDz\xF3val` : ""}</span><span></span><b class="mono">${total}</b><span></span><span></span><span></span><span></span></div>`;
+    const at = `${day}T${tm || `${pad(n.getHours())}:${pad(n.getMinutes())}`}:${tm ? "00" : pad(n.getSeconds())}`;
+    if (toMs(at) > Date.now() + 6e4) {
+      toast("J\xF6v\u0151beli id\u0151pontra nem vehet\u0151 fel jegyzet.");
+      return;
+    }
+    ui.jTask = id;
+    if (addComment(id, text, "", at)) {
+      $("#jText").value = "";
+      $("#jTime").value = "";
+      $("#jText").focus();
+    }
   }
+  function setJournal(on) {
+    ov.journal = on;
+    try {
+      localStorage.setItem(LS_JRN, on ? "1" : "0");
+    } catch {
+    }
+    renderJournal();
+    if (on) $("#journal").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+  function setJournalDay(ds) {
+    if (ds && ds >= "2000-01-01") {
+      ov.jDay = ds;
+      renderJournal();
+    }
+  }
+  function shiftJournal(n) {
+    const d = /* @__PURE__ */ new Date((ov.jDay || todayStr()) + "T12:00:00");
+    d.setDate(d.getDate() + n);
+    setJournalDay(dstr(d));
+  }
+
+  // src/notify-model.js
+  var LEADS = [15, 30, 60, 120];
+  var OVER_WINDOW = 2 * 36e5;
+  var MORNING = 8;
+  var SENT_KEEP = 14 * 864e5;
+  var hm3 = (ms) => {
+    const d = new Date(ms);
+    return pad(d.getHours()) + ":" + pad(d.getMinutes());
+  };
+  var clip3 = (s, n = 90) => String(s).length > n ? String(s).slice(0, n - 1) + "\u2026" : String(s);
+  function pendingAlerts(tasks, now, lead, sent = {}) {
+    const out = [], nd = new Date(now), today = `${nd.getFullYear()}-${pad(nd.getMonth() + 1)}-${pad(nd.getDate())}`, morning = nd.getHours() >= MORNING;
+    const yd = new Date(nd.getFullYear(), nd.getMonth(), nd.getDate() - 1), yday = `${yd.getFullYear()}-${pad(yd.getMonth() + 1)}-${pad(yd.getDate())}`;
+    for (const t of tasks) {
+      if (t.statusz === "kesz" || isParked(t) || !t.hatarido) continue;
+      const di = dueInfo(t, now);
+      if (!di) continue;
+      let stage = "", text = "";
+      if (di.hasTime) {
+        if (di.diff > 0 && di.diff <= lead * 6e4) {
+          stage = "pre";
+          text = `${clip3(t.feladat)} \u2013 ${fmtLeft(di.diff)} m\xFAlva (${hm3(di.due)})`;
+        } else if (di.diff <= 0 && di.diff > -OVER_WINDOW) {
+          stage = "over";
+          text = `Lej\xE1rt: ${clip3(t.feladat)} (${hm3(di.due)})`;
+        }
+      } else if (morning) {
+        if (t.hatarido === today) {
+          stage = "day";
+          text = `Ma lej\xE1r: ${clip3(t.feladat)}`;
+        } else if (t.hatarido === yday) {
+          stage = "overday";
+          text = `Tegnap lej\xE1rt: ${clip3(t.feladat)}`;
+        }
+      }
+      if (!stage) continue;
+      const key = `${t.id}|${t.hatarido}|${stage}`;
+      if (sent[key]) continue;
+      out.push({ key, id: t.id, stage, text, due: di.due });
+    }
+    return out.sort((a, b) => a.due - b.due);
+  }
+  function pruneSent(sent, now) {
+    const o = {};
+    for (const k in sent) if (now - sent[k] < SENT_KEEP) o[k] = sent[k];
+    return o;
+  }
+
+  // src/notify.js
+  var load = () => {
+    try {
+      const v = JSON.parse(localStorage.getItem(LS_NOTIF) || "{}");
+      return { on: v.on === true, lead: LEADS.includes(v.lead) ? v.lead : 60 };
+    } catch {
+      return { on: false, lead: 60 };
+    }
+  };
+  var notif = load();
+  var save = () => {
+    try {
+      localStorage.setItem(LS_NOTIF, JSON.stringify(notif));
+    } catch {
+    }
+  };
+  var getSent = () => {
+    try {
+      return JSON.parse(localStorage.getItem(LS_NSENT) || "{}") || {};
+    } catch {
+      return {};
+    }
+  };
+  var putSent = (o) => {
+    try {
+      localStorage.setItem(LS_NSENT, JSON.stringify(o));
+    } catch {
+    }
+  };
+  var supported = () => typeof Notification === "function";
+  var perm = () => supported() ? Notification.permission : "unsupported";
+  function renderNotif() {
+    const b = $("#btnNotif"), sel = $("#notifLead"), on = notif.on, p = perm();
+    b.setAttribute("aria-pressed", String(on));
+    b.classList.toggle("on", on);
+    b.title = !on ? "Hat\xE1rid\u0151-\xE9rtes\xEDt\xE9sek bekapcsol\xE1sa" : p === "granted" ? `\xC9rtes\xEDt\xE9s a hat\xE1rid\u0151 el\u0151tt ${notif.lead} perccel (rendszer\xE9rtes\xEDt\xE9s) \u2013 kikapcsol\xE1s` : `Jelz\xE9s az oldalon bel\xFCl (a rendszer\xE9rtes\xEDt\xE9s nincs enged\xE9lyezve) \u2013 kikapcsol\xE1s`;
+    b.setAttribute("aria-label", b.title);
+    sel.hidden = !on;
+    sel.value = String(notif.lead);
+  }
+  async function toggleNotif() {
+    if (notif.on) {
+      notif.on = false;
+      save();
+      renderNotif();
+      toast("A hat\xE1rid\u0151-\xE9rtes\xEDt\xE9sek kikapcsolva.");
+      return;
+    }
+    let p = perm();
+    if (p === "default") {
+      try {
+        p = await Notification.requestPermission();
+      } catch {
+        p = "denied";
+      }
+    }
+    notif.on = true;
+    save();
+    renderNotif();
+    if (p === "granted") toast(`\xC9rtes\xEDtek a hat\xE1rid\u0151 el\u0151tt ${notif.lead} perccel (a lapnak nyitva kell lennie).`);
+    else toast("Rendszer\xE9rtes\xEDt\xE9s nincs enged\xE9lyezve (" + (p === "unsupported" ? "ez a b\xF6ng\xE9sz\u0151 nem t\xE1mogatja" : "a b\xF6ng\xE9sz\u0151 vagy a f\xE1jl:// c\xEDm letiltja") + "), ez\xE9rt az oldalon bel\xFCl \xE9s a lap c\xEDm\xE9ben jelzek. Rendszer\xE9rtes\xEDt\xE9shez haszn\xE1ld az https-es (pl. GitHub Pages) c\xEDmet.");
+    setTimeout(() => checkDeadlines(), 4800);
+  }
+  function setLead(v) {
+    if (!LEADS.includes(v)) return;
+    notif.lead = v;
+    save();
+    renderNotif();
+    checkDeadlines();
+  }
+  function show(items) {
+    const first = items[0], many = items.length > 3;
+    const title = many ? `Feladatnapl\xF3 \xB7 ${items.length} hat\xE1rid\u0151` : first.stage === "over" || first.stage === "overday" ? "Feladatnapl\xF3 \xB7 lej\xE1rt hat\xE1rid\u0151" : "Feladatnapl\xF3 \xB7 k\xF6zeled\u0151 hat\xE1rid\u0151";
+    const body = many ? items.slice(0, 3).map((i) => i.text).join("\n") + `
+\u2026 \xE9s m\xE9g ${items.length - 3}` : items.map((i) => i.text).join("\n");
+    let sys = false;
+    if (perm() === "granted") {
+      try {
+        const n = new Notification(title, { body, tag: many ? "feladatnaplo-sok" : first.key });
+        n.onclick = () => {
+          try {
+            window.focus();
+          } catch {
+          }
+          flash(first.id);
+          n.close();
+        };
+        sys = true;
+      } catch {
+      }
+    }
+    if (!sys || document.visibilityState === "visible") toast(body.split("\n")[0] + (items.length > 1 ? ` (+${items.length - 1})` : ""), "Mutasd", () => flash(first.id));
+    if (document.visibilityState !== "visible") {
+      ui.alertFlag = true;
+      renderHeader();
+    }
+  }
+  function checkDeadlines(now = Date.now()) {
+    if (!notif.on) return 0;
+    const sent = pruneSent(getSent(), now), items = pendingAlerts(st.tasks, now, notif.lead, sent);
+    if (!items.length) {
+      putSent(sent);
+      return 0;
+    }
+    for (const i of items) sent[i.key] = now;
+    putSent(sent);
+    show(items);
+    return items.length;
+  }
+  window.addEventListener("focus", () => {
+    if (ui.alertFlag) {
+      ui.alertFlag = false;
+      renderHeader();
+    }
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && ui.alertFlag) {
+      ui.alertFlag = false;
+      renderHeader();
+    }
+  });
 
   // src/summary.js
   var dayOf = (s) => String(s || "").slice(0, 10);
@@ -4469,16 +4574,6 @@ A(z) ${mine.length} feladat a(z) \u201E${other.nev}\u201D al\xE1 ker\xFCl.`)) re
     }
   }
 
-  // src/notes.js
-  function addComment(taskId, text, kind) {
-    const e = makeComment(taskId, text, kind, stamp());
-    if (!e) return false;
-    st.hist.push(e);
-    queueSave("h");
-    render();
-    return true;
-  }
-
   // src/events.js
   $("#addForm").addEventListener("submit", (e) => {
     e.preventDefault();
@@ -4911,6 +5006,13 @@ Biztosan \xFAj megb\xEDz\xF3t veszel fel: \u201E${n}\u201D?`)) return;
     setTimeout(() => sec.classList.remove("jump"), 1600);
   });
   $("#parkToggle").addEventListener("click", () => setParkOpen(!ov.park));
+  $("#jNote").addEventListener("submit", (e) => {
+    e.preventDefault();
+    addJournalNote();
+  });
+  $("#jTask").addEventListener("change", (e) => {
+    ui.jTask = e.target.value;
+  });
   $("#btnJournal").addEventListener("click", () => setJournal(!ov.journal));
   $("#journalClose").addEventListener("click", () => setJournal(false));
   $("#jPrev").addEventListener("click", () => shiftJournal(-1));

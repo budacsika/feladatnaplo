@@ -9,7 +9,7 @@ import { renderList, revealDay } from './list.js';
 import { moveFromPark, sendToPark, setPark, setParkOpen } from './park.js';
 import { addPerson, removePerson, renamePerson, renderPeople } from './people.js';
 import { exactPerson, normName, pkey, reconcilePeople, suggestPeople } from './people-model.js';
-import { setJournal, setJournalDay, shiftJournal } from './journal.js';
+import { addJournalNote, setJournal, setJournalDay, shiftJournal } from './journal.js';
 import { addComment } from './notes.js';
 import { setLead, toggleNotif } from './notify.js';
 import { copySummary, downloadSummary, setSummaryMode, setSummaryOpen, setSummaryOption, shiftSummary } from './sumpanel.js';
@@ -180,6 +180,8 @@ $('#heat').addEventListener('click', e => {         // hőtérkép: ugrás az ad
   const sec = h.closest('.day'); sec.classList.add('jump'); setTimeout(() => sec.classList.remove('jump'), 1600);
 });
 $('#parkToggle').addEventListener('click', () => setParkOpen(!ov.park));
+$('#jNote').addEventListener('submit', e => { e.preventDefault(); addJournalNote(); });
+$('#jTask').addEventListener('change', e => { ui.jTask = e.target.value; });
 $('#btnJournal').addEventListener('click', () => setJournal(!ov.journal));
 $('#journalClose').addEventListener('click', () => setJournal(false));
 $('#jPrev').addEventListener('click', () => shiftJournal(-1));

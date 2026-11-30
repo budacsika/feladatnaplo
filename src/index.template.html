@@ -113,6 +113,12 @@
     <div class="ph"><span class="cap">Napló · mi történt aznap</span>
       <span class="jnav"><button type="button" class="mini" id="jPrev" title="Előző nap" aria-label="Előző nap">‹</button><input type="date" id="jDay" aria-label="Nap"><button type="button" class="mini" id="jNext" title="Következő nap" aria-label="Következő nap">›</button><button type="button" class="mini" id="jToday">ma</button></span>
       <span class="rng mono" id="jCount"></span><button type="button" class="mini jclose" id="journalClose">elrejtés</button></div>
+    <form id="jNote" class="jnote" autocomplete="off">
+      <select id="jTask" aria-label="Melyik feladathoz tartozik a jegyzet"></select>
+      <input type="text" id="jText" maxlength="300" placeholder="Jegyzet a feladathoz (pl. levelek átnézve, Mantis #1234 lezárva)…" aria-label="Jegyzet">
+      <input type="time" id="jTime" aria-label="Időpont" title="Üresen: most">
+      <button type="submit" class="mini">Jegyzet</button>
+    </form>
     <div id="journalBody"></div>
   </section>
 

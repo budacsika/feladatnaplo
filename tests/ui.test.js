@@ -940,6 +940,49 @@ tmw95vmnn709k;2026.11.09;Admin felhasználót létre kell hozni magamnak.;nyitot
   await (await page.$('.hud-right')).screenshot({ path: path.resolve(OUT, 'shot-bell.png') });
   await page.click('#btnNotif');                                                  // vissza kikapcsolt állapotba
 
+  // 25) Napló: jegyzet felvitele időbélyeggel, feladathoz kötve; feladatonkénti összkép; visszamenőleges nap
+  if (await page.$eval('#journal', e => e.hidden)) await page.click('#btnJournal');
+  await page.waitForSelector('#journal:not([hidden])'); await sleep(200);
+  const jOpts = await page.$$eval('#jTask option', o => o.map(x => [x.value, x.textContent]));
+  assert(jOpts.length >= 2, 'a feladat-választó tele van: ' + jOpts.length);
+  const jId = jOpts[0][0], jName = jOpts[0][1].replace(/ ✓$/, '');
+  const nJ0 = (await page.$$('#journalBody .jnotes li')).length;                    // a korábbi tesztek is hagytak ma jegyzeteket
+  await page.type('#jText', ' '); await page.click('#jNote button[type=submit]'); await sleep(200);
+  assert.strictEqual((await page.$$('#journalBody .jnotes li')).length, nJ0, 'üres jegyzetből nem lesz bejegyzés');
+  await page.$eval('#jText', e => { e.value = ''; });
+  await page.select('#jTask', jId);
+  await page.type('#jText', 'részfeladat egy'); await page.$eval('#jTime', e => { e.value = '09:15'; e.dispatchEvent(new Event('input', { bubbles: true })); });
+  await page.click('#jNote button[type=submit]'); await sleep(250);
+  await page.type('#jText', 'részfeladat kettő'); await page.keyboard.press('Enter'); await sleep(250);          // Enter is felvisz; az idő: most
+  const jn = await page.$$eval('#journalBody .jtask', rs => rs.map(r => ({ head: r.querySelector('.jth').textContent, notes: [...r.querySelectorAll('.jnotes li')].map(l => [l.querySelector('time').textContent, l.textContent.slice(5)]) })));
+  const mine = jn.find(r => r.head.includes(jName.slice(0, 20)));
+  assert(mine, 'a feladat megjelenik az összképben: ' + JSON.stringify(jn).slice(0, 300));
+  assert.strictEqual(mine.notes.find(n => n[1].includes('részfeladat egy'))[0], '09:15', 'a megadott időpont megmarad');
+  assert(mine.notes.length >= 2 && mine.notes[0][1].includes('részfeladat egy') && mine.notes[mine.notes.length - 1][1].includes('részfeladat kettő'), 'időrendben: ' + JSON.stringify(mine.notes));
+  assert(new RegExp(`${mine.notes.length} jegyzet`).test(mine.head), 'a fejlécben a jegyzetek száma: ' + mine.head);
+  assert.strictEqual(await page.$eval('#jText', e => e.value), '', 'felvitel után kiürül a szövegmező'); assert.strictEqual(await page.$eval('#jTask', e => e.value), jId, 'a feladat kiválasztva marad');
+  assert((await page.$eval('#journalBody .jl', e => e.textContent)).includes('Megjegyzés: részfeladat kettő'), 'az időrendi listában is megvan');
+  await page.type('#jText', 'késő'); await page.$eval('#jTime', e => { e.value = '23:59'; }); await page.click('#jNote button[type=submit]'); await sleep(250);
+  assert(!(await page.$eval('#journalBody', e => e.textContent)).includes('késő'), 'jövőbeli időpontra nem vesz fel jegyzetet');
+  assert((await page.evaluate(() => window.__toasts.join('|'))).includes('Jövőbeli'), 'és szól miért');
+  await page.$eval('#jText', e => { e.value = ''; }); await page.$eval('#jTime', e => { e.value = ''; });
+  // tartós: a mentett előzményfájlban (tortenet.csv) is ott van, az időbélyeg a megjelenített nap + megadott idő
+  const histCsv = await page.evaluate(() => window.__text && window.__text('tortenet.csv'));
+  if (histCsv) assert(/;2026-11-\d\dT09:15:00;megjegyzes;;részfeladat egy/.test(histCsv), 'a fájlban időbélyeggel: ' + histCsv.slice(-300));
+  // visszamenőleges nap: előző napra jegyzet, ami ma nem látszik
+  await page.click('#jPrev'); await sleep(200);
+  await page.type('#jText', 'tegnapi pótlás'); await page.$eval('#jTime', e => { e.value = '16:40'; }); await page.click('#jNote button[type=submit]'); await sleep(250);
+  const prevTxt = await page.$eval('#journalBody', e => e.textContent);
+  assert(prevTxt.includes('tegnapi pótlás') && prevTxt.includes('16:40'), 'előző napon látszik: ' + prevTxt.slice(0, 200));
+  await page.click('#jNext'); await sleep(200);
+  assert(!(await page.$eval('#journalBody', e => e.textContent)).includes('tegnapi pótlás'), 'a mai napon nem');
+  await (await page.$('#journal')).screenshot({ path: path.resolve(OUT, 'shot-journal-notes.png') });
+  await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2 }); await sleep(300);
+  const jw = await page.evaluate(() => { const W = innerWidth + 1; return { bad: [...document.querySelectorAll('#journal, #jNote, #jNote > *, #journalBody, .jtask')].filter(e => e.getBoundingClientRect().right > W).map(e => e.id || e.tagName), sw: document.documentElement.scrollWidth, iw: innerWidth }; });
+  assert.deepStrictEqual(jw.bad, [], '390px: a Napló nem lóg ki: ' + JSON.stringify(jw)); assert(jw.sw <= jw.iw + 1, '390px: nincs oldalirányú görgetés');
+  await (await page.$('#journal')).screenshot({ path: path.resolve(OUT, 'shot-journal-390.png') });
+  await page.setViewport({ width: 1280, height: 1000 }); await page.click('#btnJournal');
+
   // 24) keskeny képernyő: az új panelek és a harang nem lógnak ki az oldalból
   await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2 }); await sleep(300);
   await page.click('#btnTpl'); if (await page.$eval('#tpl', e => e.hidden)) await page.click('#btnTpl');

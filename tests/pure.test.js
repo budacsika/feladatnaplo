@@ -5,7 +5,7 @@ import { mergeInto, extractTags, cimkeToTags, dueInfo, HEADER, cmpTasks, isParke
 import { detectDelimiter, parseCSV, rowsToTasks, toCSV } from '../src/csv.js';
 import { pkey, normName, parsePeople, peopleToCSV, seedPeople, reconcilePeople, mergePeopleInto, lev, suggestPeople, exactPerson } from '../src/people-model.js';
 import { periodStats, peopleStats } from '../src/stats.js';
-import { diffTasks, makeSnap, mergeHistory, histToCSV, parseHistory, describeEvent, timelineFor, journalDay, fmtWhen, HIST_HEADER, makeComment, commentMap } from '../src/history.js';
+import { diffTasks, makeSnap, mergeHistory, histToCSV, parseHistory, describeEvent, timelineFor, journalDay, fmtWhen, HIST_HEADER, makeComment, commentMap, taskRollup } from '../src/history.js';
 
 const parse = raw => { const d = detectDelimiter(raw); return rowsToTasks(parseCSV(raw, d), d); };
 
@@ -346,6 +346,24 @@ console.log('Minden pure teszt rendben ✔');
   // a napi napló és az idővonal is mutatja
   const jd = journalDay([{ id: 'a1', datum: '2026-11-23', feladat: 'Teszt', megbizo: '', hatarido: '', statusz: 'nyitott', tarolo: '', letrehozva: '2026-11-23T08:00:00' }], evs, '2026-11-23');
   assert.deepStrictEqual(jd.map(x => x.text.split(':')[0]), ['Létrehozva', 'Szünet oka', 'Megjegyzés']);
+}
+
+{ // napi feladatonkénti összkép: mért idő + a napra eső jegyzetek
+  const T = { id: 'm1', datum: '2026-11-23', feladat: 'Emailek, Mantis check', megbizo: '', hatarido: '', statusz: 'nyitott', tarolo: '', letrehozva: '2026-11-23T08:00:00' };
+  const T2 = { ...T, id: 'm2', feladat: 'Másik' };
+  const c = (id, at, text, kind) => makeComment(id, text, kind, at);
+  const hist = [
+    c('m1', '2026-11-23T09:10:00', 'levelek átnézve'), c('m1', '2026-11-23T09:05:00', 'Mantis #1234 lezárva'), c('m1', '2026-11-24T09:00:00', 'másnapi'),
+    c('m1', '2026-11-23T09:20:00', 'szünet: telefon', 'szunet'), c('x9', '2026-11-23T10:00:00', 'törölt feladat jegyzete'),
+    { id: 'h1', feladat: 'x9', idopont: '2026-11-20T08:00:00', mezo: 'letrehozva', regi: '', uj: 'Régi törölt' },
+  ];
+  const ms = new Map([['m1', 30 * 60e3], ['m2', 10e3]]);
+  const r = taskRollup([T, T2], hist, ms, '2026-11-23');
+  assert.deepStrictEqual(r.map(x => x.id), ['m1', 'x9'], 'csak a mért (≥30 mp) vagy jegyzetes feladat szerepel; a mért idő szerint rendezve');
+  assert.deepStrictEqual(r[0].notes.map(n => n.text), ['Mantis #1234 lezárva', 'levelek átnézve', 'szünet: telefon'], 'jegyzetek időrendben, csak az adott napról');
+  assert.strictEqual(r[0].notes[2].pause, true); assert.strictEqual(r[0].ms, 30 * 60e3);
+  assert.strictEqual(r[1].name, 'Régi törölt'); assert.strictEqual(r[1].gone, true, 'törölt feladat neve az előzményekből');
+  assert.deepStrictEqual(taskRollup([T], [], new Map(), '2026-11-23'), [], 'üres nap');
 }
 console.log('Előzmény pure tesztek ✔');
 

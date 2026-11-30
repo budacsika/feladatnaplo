@@ -72,6 +72,8 @@ Frissítéskor elég a `feladatnaplo.html` fájlt lecserélni, az adatok a CSV-k
 - Minden változás naplózódik: létrehozás, lezárás / újranyitás, határidő-, megbízó-, nap- és szövegmódosítás, tárolóba tétel és kivétel, törlés és visszavonás. A napló a `tortenet.csv`-be kerül, és csak bővül: a sorok sosem módosulnak.
 - Feladatonkénti idővonal: a sor végén az óra ikonra kattintva a feladat alatt kinyílik a története (pl. `11.09. 09:12 Létrehozva`, `11.09. 10:35 Határidő: … → …`, `11.09. 14:20 Lezárva`). A Tárolóban lévő tételeknél is működik.
 - Napi napló: a „Napló" gombbal megnyíló panel egy nap összes eseményét mutatja időrendben (a törölt feladatokét is), ‹ › gombokkal és dátumválasztóval lapozható.
+- Jegyzet a naplóból: a Napló tetején feladatot választasz (alapból az éppen mért), beírod a jegyzetet (max. 300 karakter), és Enterrel vagy a „Jegyzet" gombbal felviszed. Az időbélyeg a most; a mellette lévő időmezővel az éppen megnyitott nap tetszőleges (nem jövőbeli) időpontjára is felvehető, így utólag is pótolható. A jegyzet a feladathoz kötődik (a feladat sorában és előzményeiben is látszik), és a `tortenet.csv`-be kerül.
+- „Feladatonként" összkép a Naplóban: minden feladat, amin aznap volt mért idő vagy jegyzet, a mért idővel és a napi jegyzetek időrendi listájával. Így egy ismétlődő gyűjtő-feladat (pl. „Emailek, Mantis check") 30 perce mellett látszik, hogy az 5 részfeladat volt.
 - A naplózás előtt felvett feladatoknál a létrehozás és a lezárás ideje a feladat saját időbélyegeiből látszik (halványabban). A külső módosítások (pl. Excelből szerkesztett CSV) nem számítanak a program saját változtatásának, ezért nem kerülnek a naplóba.
 - Több gép / fájl között azonosító szerinti unióval egyesül, így nem vész el esemény.
 - A napló nem kerül a nyomtatásba.
@@ -165,7 +167,7 @@ npm run test:pure # csak a logika
 npm run test:ui   # csak a böngészős teszt
 ```
 
-- `tests/pure.test.js`: CSV beolvasás/kiírás és migráció, dátum- és időellenőrzés, határidő-állapotok, heti/havi statisztika, rendezés, megbízók (egyezés, javaslat, összefésülés), Tároló, előzmények (változás-észlelés, CSV, egyesítés, leírások, idővonal, napi napló).
+- `tests/pure.test.js`: CSV beolvasás/kiírás és migráció, dátum- és időellenőrzés, határidő-állapotok, heti/havi statisztika, rendezés, megbízók (egyezés, javaslat, összefésülés), Tároló, előzmények (változás-észlelés, CSV, egyesítés, leírások, idővonal, napi napló, napi feladatonkénti összkép).
 - `tests/worktime.test.js`: a munkamenet-modell (indítás, szünet, váltás, kész, újranyitás, több munkamenet összege, éjfél, nyári/téli időszámítás-váltás, alvás- és óraugrás-észlelés, CSV, hibás/hiányzó/két aktív sor, egyesítés) és a mért idő statisztika, rögzített időzónában és vezérelt órával.
 - `tests/templates.test.js`: a sablonok szabályai (munkanapok és ünnepek, havi N. / utolsó munkanap, heti, napi), az esedékes feladatok generálása (előre-létrehozás, pótlás, duplázás elleni védelem), CSV és összefésülés
 - `tests/summary.test.js`: az összefoglaló modellje, szövege és CSV-je (köztük a képlet-védelem)
@@ -179,6 +181,7 @@ Az adatfájlok (`*.csv`, `mentesek/`) a `.gitignore` miatt nem kerülnek verzió
 
 | Verzió | Újdonság |
 |---|---|
+| 2.15.0 | Napló: jegyzet felvétele a feladathoz időbélyeggel (utólagos időponttal is), feladatonkénti napi összkép mért idővel és jegyzetekkel |
 | 2.14.0 | Sablonok (ismétlődő feladatok: havi / heti / napi szabályok, munkanap-számítás, előre-létrehozás, `sablonok.csv`); ráfordítás megbízónként a munkaidő-térképen; Összefoglaló export (szöveg, vágólap, Excel-barát CSV); határidő-értesítések (🔔) |
 | 2.13.1 | Hőtérkép-sáv: a hónapcímke már nem szélesíti az oszlopot, az oszlopközök egyformák |
 | 2.13.0 | A lista hónap › hét › nap csoportokban, összecsukható fejlécekkel; adatgyűjtés hőtérkép-sáv a lista fölött (kattintásra a naphoz ugrik) |

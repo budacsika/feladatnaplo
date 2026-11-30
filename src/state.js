@@ -14,7 +14,7 @@ export const st = { tasks:[], deleted:new Set(), mode:'none', dir:null, fh:null,
   sessions:[], fhS:null, lastModS:0, dirtyS:false, sessBlocked:false,
   templates:[], deletedT:new Set(), fhT:null, lastModT:0, dirtyT:false, booted:false };   // templates: ismétlődő feladatok sablonjai (sablonok.csv); booted: az indulás (mappa-megnyitás) lezajlott   // sessions: munkamenetek (munkamenetek.csv); sessBlocked: ismeretlen formátumú fájl, nem írjuk felül
 
-export const ui = { alertFlag:false, tplEdit:null, tplDraft:null, search:'', status:'all', period:'all', dayState:new Map(), groupState:new Map(), histOpen:new Set(), noteOpen:null, noteDraft:'' };   // dayState: nap → kézzel nyitott/zárt; alapból csak a mai nap nyitott
+export const ui = { jTask:'', alertFlag:false, tplEdit:null, tplDraft:null, search:'', status:'all', period:'all', dayState:new Map(), groupState:new Map(), histOpen:new Set(), noteOpen:null, noteDraft:'' };   // dayState: nap → kézzel nyitott/zárt; alapból csak a mai nap nyitott
 
 export const ov = { w:0, m:0, tm: (() => { try { const v = localStorage.getItem(LS_TM); return v === 'w' || v === 'all' ? v : 'm'; } catch { return 'm'; } })(), tmo:0, park: (() => { try { return localStorage.getItem(LS_PARK) !== '0'; } catch { return true; } })(), people: (() => { try { return localStorage.getItem(LS_PPL) === '1'; } catch { return false; } })(), pPeriod:'all', pEdit:null, journal: (() => { try { return localStorage.getItem(LS_JRN) === '1'; } catch { return false; } })(), jDay:'', hidden: (() => { try { return localStorage.getItem(LS_DASH) === '0'; } catch { return false; } })() };
 
