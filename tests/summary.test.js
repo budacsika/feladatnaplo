@@ -5,11 +5,11 @@ import { monthDays } from '../src/util.js';
 
 const T = (id, o) => ({ id, datum: '2026-11-09', feladat: 'F ' + id, megbizo: '', hatarido: '', statusz: 'nyitott', letrehozva: '', modositva: '', lezarva: '', tarolo: '', ...o });
 const tasks = [
-  T('t1', { feladat: 'Havi riport #havi', megbizo: 'Kiss Anna', statusz: 'kesz', lezarva: '2026-11-10T10:00:00' }),
-  T('t2', { feladat: 'Adatkérés', megbizo: 'kiss  anna', statusz: 'kesz', lezarva: '2026-11-20T09:00:00' }),
-  T('t3', { feladat: 'KSH jelentés', megbizo: 'Nagy Béla', statusz: 'kesz', lezarva: '2026-11-12T12:00:00' }),
+  T('t1', { feladat: 'Havi riport #havi', megbizo: 'Kiss Anna', statusz: 'kesz', lezarva: '2026-11-10T10:00:00', kategoria: 'Rendszeres' }),
+  T('t2', { feladat: 'Adatkérés', megbizo: 'kiss  anna', statusz: 'kesz', lezarva: '2026-11-20T09:00:00', kategoria: 'Hibakeresés' }),
+  T('t3', { feladat: 'KSH jelentés', megbizo: 'Nagy Béla', statusz: 'kesz', lezarva: '2026-11-12T12:00:00', kategoria: 'Új fejlesztés' }),
   T('t4', { feladat: 'Belső teendő', statusz: 'kesz', lezarva: '2026-11-12T13:00:00' }),
-  T('t5', { feladat: 'Függő ügy', megbizo: 'Kiss Anna', datum: '2026-11-15', hatarido: '2026-11-27T16:30' }),
+  T('t5', { feladat: 'Függő ügy', megbizo: 'Kiss Anna', datum: '2026-11-15', hatarido: '2026-11-27T16:30', kategoria: 'Hibakeresés' }),
   T('t6', { feladat: 'Később zárult', megbizo: 'Nagy Béla', datum: '2026-11-20', statusz: 'kesz', lezarva: '2026-12-02T10:00:00' }),
   T('t7', { feladat: 'Októberi', megbizo: 'Kiss Anna', datum: '2026-10-05', statusz: 'kesz', lezarva: '2026-10-06T10:00:00' }),
   T('t8', { feladat: 'Tárolt', tarolo: 'igen' }),
@@ -36,18 +36,23 @@ assert.strictEqual(summaryModel([], [], days, NOW).groups.length, 0);
 
 const txt = summaryText(m, '2026. november');
 assert(txt.startsWith('Feladatnapló összefoglaló · 2026. november\nElvégzett: 5 feladat · mért munkaidő: 2 ó 35 p · nyitva maradt: 3'), txt);
-assert(txt.includes('Kiss Anna (2 kész · 1 ó 50 p mérve)') && txt.includes('  • Havi riport #havi — nov. 10. · 1 ó 30 p'), txt);
+assert(txt.includes('Kiss Anna (2 kész · 1 ó 50 p mérve)') && txt.includes('  • Havi riport #havi — nov. 10. · 1 ó 30 p · Rendszeres'), txt);
 assert(txt.includes('Megbízó nélkül (1 kész)') && txt.includes('Nyitva maradt (3)') && txt.includes('[Kiss Anna] Függő ügy — felvéve: nov. 15., határidő: nov. 27.'), txt);
 assert(!summaryText(m, 'x', { time: false }).includes(' · 1 ó 30 p'), 'idők nélkül');
 assert(!summaryText(m, 'x', { open: false }).includes('Nyitva maradt'), 'nyitottak nélkül');
 assert(summaryText(summaryModel([], [], days, NOW), 'x').includes('nincs lezárt vagy nyitott feladat'));
 
+// kategóriák szerinti bontás: kész feladatok száma + az időszak mért ideje (a nyitott feladaton mért is számít, mint a megbízóknál)
+assert.deepStrictEqual(m.cats.map(c => [c.name, c.done, c.ms / 60e3]), [['Rendszeres', 1, 90], ['Új fejlesztés', 1, 45], ['Hibakeresés', 1, 20], ['', 2, 0]], 'kategóriák: mért idő szerint, a kategória nélküli a végén');
+assert(txt.includes('\nKategóriák szerint\n  Rendszeres: 1 kész · 1 ó 30 p mérve\n  Új fejlesztés: 1 kész · 45 p mérve\n  Hibakeresés: 1 kész · 20 p mérve\n  Kategória nélkül: 2 kész\n'), txt);
+assert(!summaryText(m, 'x', { time: false }).includes('Rendszeres: 1 kész ·'), 'idők nélkül a kategóriasor is idő nélküli');
+assert(!summaryText(summaryModel(tasks.map(t => ({ ...t, kategoria: '' })), sessions, days, NOW), 'x').includes('Kategóriák szerint'), 'besorolt feladat nélkül nincs kategória-szakasz');
 const csv = summaryCSV(m);
-assert(csv.startsWith('﻿statusz;megbizo;datum;lezarva;hatarido;feladat;merd_ido_perc\r\n'));
-assert(csv.includes('"kesz";"Kiss Anna";"2026-11-09";"2026-11-10";"";"Havi riport #havi";90\r\n'), csv);
-assert(csv.includes('"nyitott";"Kiss Anna";"2026-11-15";"";"2026-11-27T16:30";"Függő ügy";20'), 'a nyitott sor idővel');
+assert(csv.startsWith('﻿statusz;megbizo;kategoria;datum;lezarva;hatarido;feladat;merd_ido_perc\r\n'));
+assert(csv.includes('"kesz";"Kiss Anna";"Rendszeres";"2026-11-09";"2026-11-10";"";"Havi riport #havi";90\r\n'), csv);
+assert(csv.includes('"nyitott";"Kiss Anna";"Hibakeresés";"2026-11-15";"";"2026-11-27T16:30";"Függő ügy";20'), 'a nyitott sor idővel');
 assert(csv.includes(`"'=SUM(A1:A2) képlet"`) && !csv.includes(';"=SUM'), 'képletnek látszó szöveg elé védő aposztróf kerül');
-assert(csv.includes('"kesz";"";"2026-11-09";"2026-11-12";"";"Belső teendő";0'), 'megbízó nélkül: üres megbízó-mező');
+assert(csv.includes('"kesz";"";"";"2026-11-09";"2026-11-12";"";"Belső teendő";0'), 'megbízó nélkül: üres megbízó-mező');
 assert.strictEqual((summaryCSV(m, { open: false }).match(/\r\n/g) || []).length, 6, 'nyitottak nélkül: fejléc + 5 kész sor');
 
 console.log('Összefoglaló pure tesztek ✔');

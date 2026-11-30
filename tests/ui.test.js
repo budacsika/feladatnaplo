@@ -894,7 +894,7 @@ tmw95vmnn709k;2026.11.09;Admin felhasználót létre kell hozni magamnak.;nyitot
   const dl = await page.evaluate(async () => ({ name: window.__dlName, text: await window.__blob.text(), bom: Array.from(new Uint8Array(await window.__blob.arrayBuffer()).slice(0, 3)) }));   // a Blob.text() levágja a BOM-ot, ezért a bájtokat külön nézzük
   assert(/^feladatnaplo_osszefoglalo_2026-11-01_2026-11-30\.csv$/.test(dl.name), 'fájlnév: ' + dl.name);
   assert.deepStrictEqual(dl.bom, [239, 187, 191], 'UTF-8 BOM az Excel miatt');
-  assert(dl.text.startsWith('statusz;megbizo;datum;lezarva;hatarido;feladat;merd_ido_perc\r\n') && dl.text.includes('"kesz";'), 'CSV fejléc és kész sorok');
+  assert(dl.text.startsWith('statusz;megbizo;kategoria;datum;lezarva;hatarido;feladat;merd_ido_perc\r\n') && dl.text.includes('"kesz";'), 'CSV fejléc és kész sorok');
   assert(dl.text.includes('"nyitott";'), 'nyitott sorok is');
   await page.type('#fText', '=1+1 képletnek látszó'); await page.click('#addForm .primary'); await sleep(300);
   await page.click('#sumCsv'); await sleep(200);

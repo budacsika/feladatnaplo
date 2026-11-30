@@ -779,7 +779,7 @@ button.hm-c:hover{outline:1px solid var(--ink)}
 'use strict';
 (() => {
   // src/state.js
-  var VERSION = true ? "2.16.0" : "dev";
+  var VERSION = true ? "2.17.0" : "dev";
   var FILE_NAME = "feladatnaplo.csv";
   var BACKUP_DIR = "mentesek";
   var BACKUP_KEEP = 60;
@@ -4166,7 +4166,16 @@ A(z) ${mine.length} feladat a(z) \u201E${other.nev}\u201D al\xE1 ker\xFCl.`)) re
   };
   function summaryModel(tasks, sessions, days, now = Date.now(), cap = Infinity, opts = {}) {
     const from = days[0], to = days[days.length - 1], set = new Set(days), ww = workStats(sessions, tasks, days, now, cap);
-    const msOf = new Map(ww.tasks.map((t) => [t.id, t.ms])), groups = /* @__PURE__ */ new Map();
+    const msOf = new Map(ww.tasks.map((t) => [t.id, t.ms])), groups = /* @__PURE__ */ new Map(), cgroups = /* @__PURE__ */ new Map();
+    const cgrp = (name) => {
+      const n = String(name || "").replace(/\s+/g, " ").trim(), k = ckey(n);
+      let c = cgroups.get(k);
+      if (!c) {
+        c = { key: k, name: n, done: 0, ms: 0 };
+        cgroups.set(k, c);
+      }
+      return c;
+    };
     const grp = (who) => {
       const k = pkey(who);
       let g = groups.get(k);
@@ -4176,15 +4185,23 @@ A(z) ${mine.length} feladat a(z) \u201E${other.nev}\u201D al\xE1 ker\xFCl.`)) re
       }
       return g;
     };
-    const row = (t) => ({ id: t.id, text: t.feladat, who: t.megbizo || "", datum: t.datum, day: dayOf(t.lezarva), ms: msOf.get(t.id) || 0, due: t.hatarido || "" });
+    const row = (t) => ({ id: t.id, text: t.feladat, who: t.megbizo || "", cat: t.kategoria || "", datum: t.datum, day: dayOf(t.lezarva), ms: msOf.get(t.id) || 0, due: t.hatarido || "" });
     for (const t of tasks) {
       if (isParked(t)) continue;
       if (t.statusz === "kesz") {
         const d = dayOf(t.lezarva) || t.datum;
-        if (set.has(d)) grp(t.megbizo).done.push({ ...row(t), day: d });
-        else if (opts.open !== false && d > to && t.datum <= to) grp(t.megbizo).open.push(row(t));
+        if (set.has(d)) {
+          grp(t.megbizo).done.push({ ...row(t), day: d });
+          const c = cgrp(t.kategoria);
+          c.done++;
+        } else if (opts.open !== false && d > to && t.datum <= to) grp(t.megbizo).open.push(row(t));
       } else if (opts.open !== false && t.datum <= to) grp(t.megbizo).open.push(row(t));
     }
+    for (const c of ww.cats) {
+      const g = cgrp(c.none ? "" : c.name);
+      g.ms = c.ms;
+    }
+    const cats = [...cgroups.values()].filter((c) => c.done || c.ms > 0).sort((a, b) => (a.key === "") - (b.key === "") || b.ms - a.ms || b.done - a.done || a.name.localeCompare(b.name, "hu"));
     const names = new Map(ww.who.map((w) => [pkey(w.none ? "" : w.name), w.ms]));
     let doneN = 0, openN = 0;
     const out = [...groups.values()].filter((g) => g.done.length || g.open.length);
@@ -4196,13 +4213,17 @@ A(z) ${mine.length} feladat a(z) \u201E${other.nev}\u201D al\xE1 ker\xFCl.`)) re
       g.open.sort((a, b) => a.datum.localeCompare(b.datum) || a.text.localeCompare(b.text, "hu"));
     }
     out.sort((a, b) => (a.key === "") - (b.key === "") || b.done.length - a.done.length || b.open.length - a.open.length || a.name.localeCompare(b.name, "hu"));
-    return { from, to, totalMs: ww.totalMs, doneN, openN, groups: out };
+    return { from, to, totalMs: ww.totalMs, doneN, openN, groups: out, cats };
   }
   var NONE = "Megb\xEDz\xF3 n\xE9lk\xFCl";
   var gname = (g) => g.name || NONE;
   function summaryText(m, label, opts = {}) {
     const L = [`Feladatnapl\xF3 \xF6sszefoglal\xF3 \xB7 ${label}`, `Elv\xE9gzett: ${m.doneN} feladat \xB7 m\xE9rt munkaid\u0151: ${fmtWork(m.totalMs)}` + (opts.open !== false ? ` \xB7 nyitva maradt: ${m.openN}` : "")];
-    const line = (r, kind) => `  \u2022 ${r.text} \u2014 ${kind === "done" ? md3(r.day) : "felv\xE9ve: " + md3(r.datum) + (r.due ? ", hat\xE1rid\u0151: " + md3(r.due.slice(0, 10)) : "")}${opts.time !== false && r.ms >= 3e4 ? " \xB7 " + fmtWork(r.ms) : ""}`;
+    const line = (r, kind) => `  \u2022 ${r.text} \u2014 ${kind === "done" ? md3(r.day) : "felv\xE9ve: " + md3(r.datum) + (r.due ? ", hat\xE1rid\u0151: " + md3(r.due.slice(0, 10)) : "")}${opts.time !== false && r.ms >= 3e4 ? " \xB7 " + fmtWork(r.ms) : ""}${r.cat ? " \xB7 " + r.cat : ""}`;
+    if ((m.cats || []).some((c) => c.key)) {
+      L.push("", "Kateg\xF3ri\xE1k szerint");
+      for (const c of m.cats) L.push(`  ${c.name || "Kateg\xF3ria n\xE9lk\xFCl"}: ${c.done} k\xE9sz${opts.time !== false && c.ms >= 3e4 ? " \xB7 " + fmtWork(c.ms) + " m\xE9rve" : ""}`);
+    }
     for (const g of m.groups) {
       if (!g.done.length) continue;
       L.push("", `${gname(g)} (${g.done.length} k\xE9sz${opts.time !== false && g.ms >= 3e4 ? " \xB7 " + fmtWork(g.ms) + " m\xE9rve" : ""})`);
@@ -4217,12 +4238,12 @@ A(z) ${mine.length} feladat a(z) \u201E${other.nev}\u201D al\xE1 ker\xFCl.`)) re
   }
   var guard = (v) => /^[=+\-@\t\r]/.test(String(v)) ? "'" + v : String(v);
   function summaryCSV(m, opts = {}) {
-    const head = ["statusz", "megbizo", "datum", "lezarva", "hatarido", "feladat", "merd_ido_perc"], rows = [];
+    const head = ["statusz", "megbizo", "kategoria", "datum", "lezarva", "hatarido", "feladat", "merd_ido_perc"], rows = [];
     for (const g of m.groups) {
-      for (const r of g.done) rows.push(["kesz", gname(g) === NONE ? "" : g.name, r.datum, r.day, r.due, r.text, Math.round(r.ms / 6e4)]);
-      if (opts.open !== false) for (const r of g.open) rows.push(["nyitott", g.name, r.datum, "", r.due, r.text, Math.round(r.ms / 6e4)]);
+      for (const r of g.done) rows.push(["kesz", gname(g) === NONE ? "" : g.name, r.cat, r.datum, r.day, r.due, r.text, Math.round(r.ms / 6e4)]);
+      if (opts.open !== false) for (const r of g.open) rows.push(["nyitott", g.name, r.cat, r.datum, "", r.due, r.text, Math.round(r.ms / 6e4)]);
     }
-    return "\uFEFF" + [head.join(";"), ...rows.map((r) => r.map((v, i) => i === 6 ? String(v) : csvq(guard(v))).join(";"))].join("\r\n") + "\r\n";
+    return "\uFEFF" + [head.join(";"), ...rows.map((r) => r.map((v, i) => i === 7 ? String(v) : csvq(guard(v))).join(";"))].join("\r\n") + "\r\n";
   }
 
   // src/sumpanel.js

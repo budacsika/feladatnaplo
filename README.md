@@ -56,8 +56,8 @@ Frissítéskor elég a `feladatnaplo.html` fájlt lecserélni, az adatok a CSV-k
 - A sablonok a `sablonok.csv`-ben vannak (napi mentés is készül róla), több gép között azonosító szerint egyesülnek.
 
 **Összefoglaló (export)**
-- Az „Összefoglaló" gomb panelt nyit: hét vagy hónap (‹ ● › lapozással) szerint megbízónként csoportosítja az **elvégzett** feladatokat a lezárás napjával és a mért idővel, majd a **nyitva maradtakat** (azokat is, amelyek csak később zárultak le). Az „idők" és a „nyitottak" jelölővel kapcsolható.
-- **Másolás**: egyszerű szöveg levélbe, csevegőbe, beszámolóba. **CSV letöltés**: Excel-barát (`;`, UTF-8 BOM) fájl `statusz;megbizo;datum;lezarva;hatarido;feladat;merd_ido_perc` oszlopokkal. A képletnek látszó szöveg (`=`, `+`, `-`, `@` kezdetű) elé védő aposztróf kerül, hogy Excel ne értelmezze képletként; ez csak az exportra érvényes.
+- Az „Összefoglaló" gomb panelt nyit: hét vagy hónap (‹ ● › lapozással) szerint megbízónként csoportosítja az **elvégzett** feladatokat a lezárás napjával és a mért idővel, majd a **nyitva maradtakat** (azokat is, amelyek csak később zárultak le). Az „idők" és a „nyitottak" jelölővel kapcsolható. Ha van besorolt feladat, a szöveg elején „Kategóriák szerint" bontás is van (kész feladatok száma és az időszak mért ideje kategóriánként), a feladatsorok végén pedig a kategória neve.
+- **Másolás**: egyszerű szöveg levélbe, csevegőbe, beszámolóba. **CSV letöltés**: Excel-barát (`;`, UTF-8 BOM) fájl `statusz;megbizo;kategoria;datum;lezarva;hatarido;feladat;merd_ido_perc` oszlopokkal. A képletnek látszó szöveg (`=`, `+`, `-`, `@` kezdetű) elé védő aposztróf kerül, hogy Excel ne értelmezze képletként; ez csak az exportra érvényes.
 
 **Határidők**
 - Határidő-értesítés: a fejléc 🔔 gombjával kapcsolható be, mellette választható, hány perccel a határidő előtt (15 / 30 / 60 / 120) jelezzen. Jelez a közeledő határidőről, a (legfeljebb 2 órája) lejártról, a csak dátumos határidőről pedig a nap 8:00-tól. Ugyanarról egy határidőről egyszer jelez (a határidő átírása után újra), egyszerre sok jelzés egy értesítésbe vonódik össze.
@@ -191,6 +191,7 @@ Az adatfájlok (`*.csv`, `mentesek/`) a `.gitignore` miatt nem kerülnek verzió
 
 | Verzió | Újdonság |
 |---|---|
+| 2.17.0 | Összefoglaló: kategóriák szerinti bontás a szövegben, a sorokon a kategória neve, új `kategoria` oszlop a CSV-ben |
 | 2.16.0 | Kategóriák: hibakeresés / új fejlesztés / rendszeres + saját, színes címke a soron, gyors besorolás, szűrő (kategória nélkül is), Kategóriák panel, kategória a sablonokon, ráfordítás kategóriánként a munkaidő-térképen; új fájl: `kategoriak.csv`, új `kategoria` oszlop |
 | 2.15.1 | Napló: a feladatonkénti összképben a feladat összes jegyzete látszik (a más napiak halványan, dátummal); a kiválasztott feladat napváltáskor és lezárva is választható marad |
 | 2.15.0 | Napló: jegyzet felvétele a feladathoz időbélyeggel (utólagos időponttal is), feladatonkénti napi összkép mért idővel és jegyzetekkel |
