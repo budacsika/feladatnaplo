@@ -423,6 +423,40 @@ button.hm-c:hover{outline:1px solid var(--ink)}
 .hm-leg i.hm-c.td{outline-offset:-1px}
 .hm-leg i.hm-c.op::after{left:3px;top:3px}
 
+/* sablonok (ismétlődő feladatok) */
+.tpl{margin-top:22px} .tpl[hidden]{display:none}
+.tpl .ph{flex-wrap:wrap;gap:8px 12px} .tpl .ph .note{color:var(--dim);font-size:11px} .tpl .ph .mini{margin-left:0} .tpl .ph #tplNew{margin-left:auto}
+.tpl-form{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 12px;padding:10px 0 12px;margin-bottom:6px;border-bottom:1px solid var(--line)}
+.tpl-form label{display:flex;flex-direction:column;gap:4px;min-width:0} .tpl-form label[hidden]{display:none}
+.tpl-form .f1{grid-column:1/-1}
+.tpl-form input[type=number],.tpl-form input[type=time]{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:2px;background:rgba(2,10,16,.7);color:var(--ink);color-scheme:dark}
+.tpl-form input[type=text],.tpl-form select{width:100%}
+.tpl-act{grid-column:1/-1;display:flex;gap:10px;align-items:center}
+.tpl-prev{grid-column:1/-1;margin:0;color:var(--muted);font-size:11.5px}
+.trow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px 14px;align-items:center;padding:7px 2px;border-top:1px solid rgba(80,200,255,.08);font-size:12.5px}
+.trow:first-of-type{border-top:0}
+.trow .tmain{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline;min-width:0} .trow .tmain b{font-weight:600} .trow .tmain small{color:var(--muted);font-size:10.5px} .trow .tmain .dim{flex-basis:100%;color:var(--dim);font-size:11px}
+.trow .tnext{color:var(--cyan);font-size:11.5px;white-space:nowrap}
+.trow.off{opacity:.6} .trow.off .tnext{color:var(--dim)}
+.tact{display:flex;gap:4px}
+@media (max-width:700px){ .tpl-form{grid-template-columns:1fr 1fr} .trow{grid-template-columns:minmax(0,1fr) auto} .trow .tnext{grid-column:1;grid-row:2} .trow .tact{grid-row:1/3;grid-column:2} }
+@media (max-width:480px){ .tpl-form{grid-template-columns:1fr} }
+@media print{ .tpl{display:none!important} }
+
+/* összefoglaló */
+.sum{margin-top:22px} .sum[hidden]{display:none}
+.sum .ph{flex-wrap:wrap;gap:8px 12px} .sum .ph .keep{margin:0} .sum .sum-act{margin-left:auto;display:flex;gap:6px}
+.sum textarea{width:100%;min-height:150px;resize:vertical;font:12.5px/1.55 var(--mono);white-space:pre-wrap;overflow:auto;color:var(--ink)}
+@media (max-width:700px){ .sum .sum-act{margin-left:0;width:100%} .sum .sum-act .mini{flex:1} }
+@media print{ .sum{display:none!important} }
+
+/* határidő-értesítések: harang a fejlécben */
+.notif{display:inline-flex;align-items:center;gap:6px}
+.notif select{width:auto;padding:4px 6px;font-size:11px}
+.bell{padding:3px 8px;border:1px solid var(--line);border-radius:2px;background:rgba(2,10,16,.6);font-size:14px;line-height:1.2;opacity:.55;filter:grayscale(1)}
+.bell:hover{opacity:.85} .bell.on{opacity:1;filter:none;border-color:var(--gold);box-shadow:0 0 10px rgba(255,194,51,.35)}
+@media print{ .notif{display:none!important} }
+
 /* megjegyzések */
 .cmt{display:block;margin-top:3px;font-size:12px;color:var(--gold);opacity:.9;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .task.done .cmt{display:none}
@@ -546,7 +580,7 @@ button.hm-c:hover{outline:1px solid var(--ink)}
       <div><h1>FELADATNAPLÓ</h1><div class="cap">műveleti napló · v<span id="ver"></span></div></div>
     </div>
     <div class="hud-clock"><div class="clock mono" id="clock">--:--:--</div><div class="cap" id="dateLine"></div></div>
-    <div class="hud-right"><span id="alertBadge"></span><button id="pill" class="pill warn" type="button"><i></i><span>Indítás…</span></button></div>
+    <div class="hud-right"><span id="alertBadge"></span><span class="notif"><select id="notifLead" hidden aria-label="Értesítés ennyivel a határidő előtt" title="Ennyivel a határidő előtt jelez"><option value="15">15 p</option><option value="30">30 p</option><option value="60">60 p</option><option value="120">120 p</option></select><button id="btnNotif" class="bell" type="button" aria-pressed="false" title="Határidő-értesítések bekapcsolása">🔔</button></span><button id="pill" class="pill warn" type="button"><i></i><span>Indítás…</span></button></div>
   </header>
 
   <form id="addForm" class="panel cmd" autocomplete="off">
@@ -600,6 +634,8 @@ button.hm-c:hover{outline:1px solid var(--ink)}
       <option value="30">Utolsó 30 nap</option>
     </select>
     <button type="button" class="ghost park-b" id="btnPark" title="Nem ütemezett feladatok">Tároló (0)</button>
+    <button type="button" class="ghost" id="btnTpl" aria-pressed="false" title="Ismétlődő feladatok sablonjai">Sablonok (0)</button>
+    <button type="button" class="ghost" id="btnSum" aria-pressed="false" title="Időszaki összefoglaló: mit végeztem megbízónként (másolható, CSV-ként letölthető)">Összefoglaló</button>
     <button type="button" class="ghost" id="btnJournal" aria-pressed="false" title="Egy nap eseményei időrendben">Napló</button>
     <button type="button" class="ghost" id="btnPrint" title="Az aktuális szűrés nyomtatása vagy mentése PDF-ként">Nyomtatás / PDF</button>
   </div>
@@ -610,6 +646,24 @@ button.hm-c:hover{outline:1px solid var(--ink)}
   <section id="park" class="panel park" aria-label="Tároló">
     <div class="ph"><span class="cap"><i class="pkd-dot"></i>Tároló · nem ütemezett</span><span class="rng mono" id="parkCount"></span><span class="note">nem számít bele a statisztikába</span><button type="button" class="mini" id="parkToggle">összecsukás</button></div>
     <div id="parkBody"></div>
+  </section>
+
+  <section id="tpl" class="panel tpl" aria-label="Sablonok" hidden>
+    <div class="ph"><span class="cap">Sablonok · ismétlődő feladatok</span><span class="rng mono" id="tplCount"></span><span class="note">a sablonból a határidő előtt magától létrejön a feladat</span>
+      <button type="button" class="mini" id="tplNew">+ Új sablon</button><button type="button" class="mini jclose" id="tplClose">elrejtés</button></div>
+    <div id="tplBody"></div>
+  </section>
+
+  <section id="sum" class="panel sum" aria-label="Összefoglaló" hidden>
+    <div class="ph"><span class="cap">Összefoglaló · mit végeztem</span>
+      <span class="seg pseg" id="sumMode" role="group" aria-label="Időszak"><button type="button" data-m="w">Hét</button><button type="button" data-m="m">Hónap</button></span>
+      <span class="rng mono" id="sumRange"></span>
+      <span class="nav" id="sumNav"><button type="button" class="mini" data-d="-1" title="Előző" aria-label="Előző">‹</button><button type="button" class="mini" data-d="0" title="Aktuális" aria-label="Aktuális">●</button><button type="button" class="mini" data-d="1" title="Következő" aria-label="Következő">›</button></span>
+      <span class="rng mono" id="sumCount"></span>
+      <label class="keep cap"><input type="checkbox" id="sumTime" checked>idők</label>
+      <label class="keep cap"><input type="checkbox" id="sumOpenT" checked>nyitottak</label>
+      <span class="sum-act"><button type="button" class="mini" id="sumCopy">Másolás</button><button type="button" class="mini" id="sumCsv">CSV letöltés</button><button type="button" class="mini jclose" id="sumClose">elrejtés</button></span></div>
+    <textarea id="sumText" readonly rows="10" aria-label="Az összefoglaló szövege" spellcheck="false"></textarea>
   </section>
 
   <section id="journal" class="panel journal" aria-label="Napló" hidden>
@@ -655,7 +709,7 @@ button.hm-c:hover{outline:1px solid var(--ink)}
 'use strict';
 (() => {
   // src/state.js
-  var VERSION = true ? "2.13.1" : "dev";
+  var VERSION = true ? "2.14.0" : "dev";
   var FILE_NAME = "feladatnaplo.csv";
   var BACKUP_DIR = "mentesek";
   var BACKUP_KEEP = 60;
@@ -675,6 +729,11 @@ button.hm-c:hover{outline:1px solid var(--ink)}
   var LS_S = "feladatnaplo.v1.sessions";
   var LS_HB = "feladatnaplo.live.hb";
   var LS_TM = "feladatnaplo.tmap";
+  var TPL_FILE = "sablonok.csv";
+  var LS_T = "feladatnaplo.v1.templates";
+  var LS_TPL = "feladatnaplo.tpl";
+  var LS_NOTIF = "feladatnaplo.notif";
+  var LS_NSENT = "feladatnaplo.notif.sent";
   var st = {
     tasks: [],
     deleted: /* @__PURE__ */ new Set(),
@@ -704,9 +763,15 @@ button.hm-c:hover{outline:1px solid var(--ink)}
     fhS: null,
     lastModS: 0,
     dirtyS: false,
-    sessBlocked: false
+    sessBlocked: false,
+    templates: [],
+    deletedT: /* @__PURE__ */ new Set(),
+    fhT: null,
+    lastModT: 0,
+    dirtyT: false,
+    booted: false
   };
-  var ui = { search: "", status: "all", period: "all", dayState: /* @__PURE__ */ new Map(), groupState: /* @__PURE__ */ new Map(), histOpen: /* @__PURE__ */ new Set(), noteOpen: null, noteDraft: "" };
+  var ui = { alertFlag: false, tplEdit: null, tplDraft: null, search: "", status: "all", period: "all", dayState: /* @__PURE__ */ new Map(), groupState: /* @__PURE__ */ new Map(), histOpen: /* @__PURE__ */ new Set(), noteOpen: null, noteDraft: "" };
   var ov = { w: 0, m: 0, tm: (() => {
     try {
       const v = localStorage.getItem(LS_TM);
@@ -739,6 +804,13 @@ button.hm-c:hover{outline:1px solid var(--ink)}
       return false;
     }
   })() };
+  ov.tpl = (() => {
+    try {
+      return localStorage.getItem(LS_TPL) === "1";
+    } catch {
+      return false;
+    }
+  })();
   var $ = (s) => document.querySelector(s);
   var esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   var ICON_USER = '<svg viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="4" r="2.2"/><path d="M1.8 11c.4-2.6 2.2-3.8 4.2-3.8s3.8 1.2 4.2 3.8"/></svg>';
@@ -879,7 +951,7 @@ button.hm-c:hover{outline:1px solid var(--ink)}
     let due = toMs(t.hatarido);
     if (isNaN(due)) return null;
     if (!hasTime) due += 86399999;
-    const dday = t.hatarido.slice(0, 10), hm3 = t.hatarido.slice(11, 16), md3 = dday.slice(5).replace("-", ".") + ".";
+    const dday = t.hatarido.slice(0, 10), hm4 = t.hatarido.slice(11, 16), md5 = dday.slice(5).replace("-", ".") + ".";
     const today = dstr(new Date(now));
     const tm = new Date(now);
     tm.setDate(tm.getDate() + 1);
@@ -887,7 +959,7 @@ button.hm-c:hover{outline:1px solid var(--ink)}
     let state, label;
     if (t.statusz === "kesz") {
       state = "done";
-      label = hasTime ? `${md3} ${hm3}` : md3;
+      label = hasTime ? `${md5} ${hm4}` : md5;
     } else if (diff < 0) {
       state = "over";
       label = "lej\xE1rt \xB7 " + fmtAgo(-diff);
@@ -899,13 +971,13 @@ button.hm-c:hover{outline:1px solid var(--ink)}
       label = fmtLeft(diff) + " m\xFAlva";
     } else if (dday === today) {
       state = "today";
-      label = hasTime ? "ma " + hm3 : "ma";
+      label = hasTime ? "ma " + hm4 : "ma";
     } else if (dday === dstr(tm)) {
       state = "soon";
-      label = hasTime ? "holnap " + hm3 : "holnap";
+      label = hasTime ? "holnap " + hm4 : "holnap";
     } else {
       state = "later";
-      label = hasTime ? `${md3} ${hm3}` : md3;
+      label = hasTime ? `${md5} ${hm4}` : md5;
     }
     return { state, label, due, diff, hasTime };
   }
@@ -1666,8 +1738,9 @@ button.hm-c:hover{outline:1px solid var(--ink)}
         const t = byId.get(s.feladat_id), te = task.get(s.feladat_id) || { id: s.feladat_id, name: t ? t.feladat : "(t\xF6r\xF6lt feladat)", ms: 0 };
         te.ms += ms;
         task.set(s.feladat_id, te);
-        const w = t && (t.megbizo || "").trim(), wk = w ? fold(w).replace(/\s+/g, " ") : "", we = who.get(wk) || { name: w || "(nincs megb\xEDz\xF3)", ms: 0 };
+        const w = t && (t.megbizo || "").trim(), wk = w ? fold(w).replace(/\s+/g, " ") : "", we = who.get(wk) || { name: w || "(nincs megb\xEDz\xF3)", ms: 0, none: !w, ids: /* @__PURE__ */ new Set() };
         we.ms += ms;
+        we.ids.add(s.feladat_id);
         who.set(wk, we);
       }
     }
@@ -1682,7 +1755,11 @@ button.hm-c:hover{outline:1px solid var(--ink)}
       }
     }
     const sorted = (m) => [...m.values()].sort((a, b) => b.ms - a.ms || a.name.localeCompare(b.name, "hu"));
-    return { totalMs, per, tasks: sorted(task), who: sorted(who), avgTaskMs: n ? sum / n : null, avgN: n };
+    const whoOut = sorted(who).map((w) => ({ name: w.name, ms: w.ms, none: w.none, tasks: w.ids.size, done: [...w.ids].filter((id) => {
+      const t = byId.get(id);
+      return t && t.statusz === "kesz";
+    }).length }));
+    return { totalMs, per, tasks: sorted(task), who: whoOut, avgTaskMs: n ? sum / n : null, avgN: n };
   }
   function timeMapModel(sessions, tasks, hist, days, now = Date.now(), cap = Infinity, detail = true) {
     const byId = new Map(tasks.map((t) => [t.id, t])), ww = workStats(sessions, tasks, days, now, cap);
@@ -1798,7 +1875,8 @@ button.hm-c:hover{outline:1px solid var(--ink)}
       const hi = hours.reduce((m, v, i) => v > hours[m] ? i : m, 0);
       findings.push(["A m\xE9rt munka leggyakrabban ", { b: `${P2(hi)}:00\u2013${P2((hi + 1) % 24)}:00` }, ` k\xF6z\xF6tt esik (a m\xE9rt id\u0151 ${Math.round(hours[hi] / ww.totalMs * 100)}%-a).`]);
     }
-    return { days: dayList, tiles, bars, hours, lead, findings };
+    const clients = ww.who.map((w) => ({ ...w, share: ww.totalMs ? w.ms / ww.totalMs : 0 }));
+    return { days: dayList, tiles, bars, hours, lead, clients, findings };
   }
 
   // src/timemap.js
@@ -1990,6 +2068,35 @@ button.hm-c:hover{outline:1px solid var(--ink)}
     });
     if (m.lead.length > MAXLEAD) htmlEl("p", "tm-more", `+ ${m.lead.length - MAXLEAD} tov\xE1bbi feladat (a t\xE1bl\xE1zat n\xE9zetben mind l\xE1tszik)`, host);
   }
+  var MAXCLI = 10;
+  var pctTxt = (sh) => {
+    const p = sh * 100;
+    return (p > 0 && p < 1 ? "<1" : Math.round(p)) + "%";
+  };
+  function drawClients(host, m, W) {
+    const rows = m.clients.slice(0, MAXCLI), narrow = W < 640, labW = narrow ? 0 : Math.min(200, Math.round(W * 0.24)), valW = narrow ? 0 : 130, x0 = labW + 8, pw = W - x0 - valW - 6;
+    const pitch = narrow ? 44 : 30, bh = narrow ? 12 : 14, H = rows.length * pitch + 4, max = Math.max(...rows.map((r) => r.ms), 1);
+    const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "M\xE9rt id\u0151 megb\xEDz\xF3nk\xE9nt" });
+    svg.style.height = H + "px";
+    host.appendChild(svg);
+    rows.forEach((r, i) => {
+      const y = i * pitch, xs = narrow ? 0 : x0, ps = narrow ? W - 6 : pw, top = narrow ? y + 22 : y + (pitch - bh) / 2, w = Math.max(2, r.ms / max * ps), val = fmtWork(r.ms) + " \xB7 " + pctTxt(r.share);
+      svgEl("line", { x1: 0, x2: W, y1: y + pitch, y2: y + pitch, class: "tm-grid" }, svg);
+      if (narrow) {
+        svgEl("text", { x: 0, y: y + 14, class: "t1" }, svg, clip2(r.name, 30));
+        svgEl("text", { x: W, y: y + 14, "text-anchor": "end", class: "t0" }, svg, val);
+      } else {
+        const l = svgEl("text", { x: 0, y: y + pitch / 2 + 4, class: "t1" }, svg, clip2(r.name, Math.floor(labW / 6.4)));
+        svgEl("title", {}, l, r.name);
+        svgEl("text", { x: W, y: y + pitch / 2 + 4, "text-anchor": "end", class: "t0" }, svg, val);
+      }
+      const g = svgEl("g", {}, svg);
+      svgEl("rect", { x: xs, y: top, width: w, height: bh, rx: 3, class: "m " + (r.none ? "tm-ctx" : "tm-bar") }, g);
+      svgEl("rect", { x: xs, y: y + 2, width: ps, height: pitch - 4, fill: "transparent" }, g);
+      hookTip(g, [fmtWork(r.ms), r.name + " \xB7 " + pctTxt(r.share) + " a m\xE9rt id\u0151b\u0151l", `${r.tasks} feladat, ebb\u0151l ${r.done} k\xE9sz` + (r.tasks ? " \xB7 \xE1tlag " + fmtWork(r.ms / r.tasks) + " / feladat" : "")]);
+    });
+    if (m.clients.length > MAXCLI) htmlEl("p", "tm-more", `+ ${m.clients.length - MAXCLI} tov\xE1bbi megb\xEDz\xF3 (a t\xE1bl\xE1zat n\xE9zetben mind l\xE1tszik)`, host);
+  }
   function drawFindings(host, m) {
     const ul = htmlEl("ul", "tm-find", null, host);
     m.findings.forEach((parts) => {
@@ -2067,6 +2174,7 @@ button.hm-c:hover{outline:1px solid var(--ink)}
       const p = r.work / r.lead * 100;
       return [r.name, r.done ? "k\xE9sz" : "nyitott", fmtLead(r.lead), fmtWork(r.work), (p > 0 && p < 1 ? "<1" : Math.round(p)) + "%"];
     }));
+    if (m.clients.length) mk("R\xE1ford\xEDt\xE1s megb\xEDz\xF3nk\xE9nt", ["Megb\xEDz\xF3", "Feladat", "M\xE9rt id\u0151", "Ar\xE1ny", "\xC1tlag / feladat"], m.clients.map((r) => [r.name, `${r.tasks} (k\xE9sz: ${r.done})`, fmtWork(r.ms), pctTxt(r.share), r.tasks ? fmtWork(r.ms / r.tasks) : "\u2013"]));
     mk("Napi \xF6sszes\xEDt\xE9s", ["Nap", "Feladat", "M\xE9rt id\u0151", "Els\u0151 ind\xEDt\xE1s", "Utols\xF3 le\xE1ll\xEDt\xE1s"], m.days.map((d) => [d.day, d.nTasks + " feladat", fmtWork(d.w), hm2(d.a), d.rows.some((r) => r.segs.some((g) => g.run)) ? "folyamatban" : hm2(d.b)]));
     if (!detail) {
       const tot = m.hours.reduce((x, v) => x + v, 0);
@@ -2176,6 +2284,7 @@ button.hm-c:hover{outline:1px solid var(--ink)}
       drawDaily(card(m.bars.some((b) => b.tasks === null) ? "Mennyit dolgoztam hetente?" : "Mennyit dolgoztam naponta?", m.bars.some((b) => b.tasks === null) ? "Egy oszlop = egy h\xE9t (h\xE9tf\u0151t\u0151l) m\xE9rt munkaideje." : "Egy oszlop = egy nap m\xE9rt munkaideje."), m, W);
       drawHours(card("Mikor dolgozom a nap folyam\xE1n?", "A m\xE9rt id\u0151 a nap \xF3r\xE1ira elosztva (helyi id\u0151)."), m, W);
     }
+    if (m.clients.length) drawClients(card("Mennyi id\u0151t vitt el egy-egy megb\xEDz\xF3?", "A m\xE9rt munka megoszl\xE1sa megb\xEDz\xF3k szerint (az sz\xE1m\xEDt, amelyik feladaton a munkamenet futott). A sz\xFCrk\xE9sk\xE9k s\xE1v a megb\xEDz\xF3 n\xE9lk\xFCli feladatokat jel\xF6li."), m, W);
     const c2 = card("\xC1tfut\xE1si id\u0151 \xE9s t\xE9nyleges r\xE1ford\xEDt\xE1s", "Az \xE1tfut\xE1si id\u0151 a l\xE9trehoz\xE1st\xF3l az utols\xF3 lez\xE1r\xE1sig (vagy a mostig) tart, a r\xE1ford\xEDt\xE1s csak a m\xE9rt munka.");
     legend(c2, [
       [(sv) => svgEl("rect", { x: 1, y: 3, width: 16, height: 8, rx: 3, class: "tm-ctx" }, sv), "\xE1tfut\xE1si id\u0151"],
@@ -2237,15 +2346,15 @@ button.hm-c:hover{outline:1px solid var(--ink)}
     });
     return s + "</svg>";
   }
-  function monthChart(stats, md3, today) {
-    const n = md3.days.length, W = 640, H = 168, x0 = 6, slot = (W - 2 * x0) / n, bw = Math.max(6, slot * 0.68), base = 134, hmax = 104;
-    const max = Math.max(3, ...md3.days.map((d) => stats.per[d].total));
+  function monthChart(stats, md5, today) {
+    const n = md5.days.length, W = 640, H = 168, x0 = 6, slot = (W - 2 * x0) / n, bw = Math.max(6, slot * 0.68), base = 134, hmax = 104;
+    const max = Math.max(3, ...md5.days.map((d) => stats.per[d].total));
     let s = `<svg viewBox="0 0 ${W} ${H}" class="chart" role="img" aria-label="Havi feladatok napokra bontva">`;
     for (const l of [0, 0.5, 1]) {
       s += `<line x1="0" x2="${W}" y1="${base - hmax * l}" y2="${base - hmax * l}" stroke="rgba(53,224,255,${l ? 0.1 : 0.3})" stroke-dasharray="${l ? "2 4" : "0"}"/>`;
       if (l) s += `<text x="${W}" y="${base - hmax * l - 3}" text-anchor="end" style="font-size:9px;fill:rgba(127,155,174,.7)">${Math.round(max * l)}</text>`;
     }
-    md3.days.forEach((d, i) => {
+    md5.days.forEach((d, i) => {
       const p = stats.per[d], x = x0 + i * slot + (slot - bw) / 2, hd = hmax * p.done / max, ho = hmax * p.open / max, isT = d === today;
       const [yy, mm, dd] = d.split("-").map(Number), wdn = new Date(yy, mm - 1, dd).getDay(), we = wdn === 0 || wdn === 6;
       s += `<g><title>${d}: ${p.total} t\xE9tel (${p.done} k\xE9sz, ${p.open} nyitott)${p.workMs ? " \xB7 m\xE9rt id\u0151: " + fmtWork(p.workMs) : ""}</title>`;
@@ -2259,12 +2368,12 @@ button.hm-c:hover{outline:1px solid var(--ink)}
     });
     return s + "</svg>";
   }
-  function heatCal(stats, md3, today) {
-    const cell = 27, gap = 4, step = cell + gap, lead = (md3.first.getDay() + 6) % 7, rows = Math.ceil((lead + md3.days.length) / 7);
-    const W = 7 * step - gap, H = 14 + rows * step - gap, max = Math.max(1, ...md3.days.map((d) => stats.per[d].total));
+  function heatCal(stats, md5, today) {
+    const cell = 27, gap = 4, step = cell + gap, lead = (md5.first.getDay() + 6) % 7, rows = Math.ceil((lead + md5.days.length) / 7);
+    const W = 7 * step - gap, H = 14 + rows * step - gap, max = Math.max(1, ...md5.days.map((d) => stats.per[d].total));
     let s = `<svg viewBox="0 0 ${W} ${H}" class="chart" style="width:${W}px;max-width:100%" role="img" aria-label="Havi napt\xE1r-h\u0151t\xE9rk\xE9p">`;
     ["H", "K", "Sz", "Cs", "P", "Sz", "V"].forEach((n, i) => s += `<text x="${i * step + cell / 2}" y="9" text-anchor="middle">${n}</text>`);
-    md3.days.forEach((d, i) => {
+    md5.days.forEach((d, i) => {
       const k = lead + i, x = k % 7 * step, y = 14 + Math.floor(k / 7) * step, p = stats.per[d];
       s += `<g><title>${d}: ${p.total} t\xE9tel (${p.done} k\xE9sz, ${p.open} nyitott)${p.workMs ? " \xB7 m\xE9rt id\u0151: " + fmtWork(p.workMs) : ""}</title>
       <rect x="${x}" y="${y}" width="${cell}" height="${cell}" rx="2" fill="${p.total ? `rgba(53,224,255,${(0.16 + 0.74 * p.total / max).toFixed(2)})` : "rgba(53,224,255,.05)"}" stroke="${d === today ? "#ffc233" : "rgba(53,224,255,.12)"}" stroke-width="${d === today ? 1.6 : 1}"/>
@@ -2494,6 +2603,176 @@ button.hm-c:hover{outline:1px solid var(--ink)}
     p.title = txt;
   }
 
+  // src/notify-model.js
+  var LEADS = [15, 30, 60, 120];
+  var OVER_WINDOW = 2 * 36e5;
+  var MORNING = 8;
+  var SENT_KEEP = 14 * 864e5;
+  var hm3 = (ms) => {
+    const d = new Date(ms);
+    return pad(d.getHours()) + ":" + pad(d.getMinutes());
+  };
+  var clip3 = (s, n = 90) => String(s).length > n ? String(s).slice(0, n - 1) + "\u2026" : String(s);
+  function pendingAlerts(tasks, now, lead, sent = {}) {
+    const out = [], nd = new Date(now), today = `${nd.getFullYear()}-${pad(nd.getMonth() + 1)}-${pad(nd.getDate())}`, morning = nd.getHours() >= MORNING;
+    const yd = new Date(nd.getFullYear(), nd.getMonth(), nd.getDate() - 1), yday = `${yd.getFullYear()}-${pad(yd.getMonth() + 1)}-${pad(yd.getDate())}`;
+    for (const t of tasks) {
+      if (t.statusz === "kesz" || isParked(t) || !t.hatarido) continue;
+      const di = dueInfo(t, now);
+      if (!di) continue;
+      let stage = "", text = "";
+      if (di.hasTime) {
+        if (di.diff > 0 && di.diff <= lead * 6e4) {
+          stage = "pre";
+          text = `${clip3(t.feladat)} \u2013 ${fmtLeft(di.diff)} m\xFAlva (${hm3(di.due)})`;
+        } else if (di.diff <= 0 && di.diff > -OVER_WINDOW) {
+          stage = "over";
+          text = `Lej\xE1rt: ${clip3(t.feladat)} (${hm3(di.due)})`;
+        }
+      } else if (morning) {
+        if (t.hatarido === today) {
+          stage = "day";
+          text = `Ma lej\xE1r: ${clip3(t.feladat)}`;
+        } else if (t.hatarido === yday) {
+          stage = "overday";
+          text = `Tegnap lej\xE1rt: ${clip3(t.feladat)}`;
+        }
+      }
+      if (!stage) continue;
+      const key = `${t.id}|${t.hatarido}|${stage}`;
+      if (sent[key]) continue;
+      out.push({ key, id: t.id, stage, text, due: di.due });
+    }
+    return out.sort((a, b) => a.due - b.due);
+  }
+  function pruneSent(sent, now) {
+    const o = {};
+    for (const k in sent) if (now - sent[k] < SENT_KEEP) o[k] = sent[k];
+    return o;
+  }
+
+  // src/notify.js
+  var load = () => {
+    try {
+      const v = JSON.parse(localStorage.getItem(LS_NOTIF) || "{}");
+      return { on: v.on === true, lead: LEADS.includes(v.lead) ? v.lead : 60 };
+    } catch {
+      return { on: false, lead: 60 };
+    }
+  };
+  var notif = load();
+  var save = () => {
+    try {
+      localStorage.setItem(LS_NOTIF, JSON.stringify(notif));
+    } catch {
+    }
+  };
+  var getSent = () => {
+    try {
+      return JSON.parse(localStorage.getItem(LS_NSENT) || "{}") || {};
+    } catch {
+      return {};
+    }
+  };
+  var putSent = (o) => {
+    try {
+      localStorage.setItem(LS_NSENT, JSON.stringify(o));
+    } catch {
+    }
+  };
+  var supported = () => typeof Notification === "function";
+  var perm = () => supported() ? Notification.permission : "unsupported";
+  function renderNotif() {
+    const b = $("#btnNotif"), sel = $("#notifLead"), on = notif.on, p = perm();
+    b.setAttribute("aria-pressed", String(on));
+    b.classList.toggle("on", on);
+    b.title = !on ? "Hat\xE1rid\u0151-\xE9rtes\xEDt\xE9sek bekapcsol\xE1sa" : p === "granted" ? `\xC9rtes\xEDt\xE9s a hat\xE1rid\u0151 el\u0151tt ${notif.lead} perccel (rendszer\xE9rtes\xEDt\xE9s) \u2013 kikapcsol\xE1s` : `Jelz\xE9s az oldalon bel\xFCl (a rendszer\xE9rtes\xEDt\xE9s nincs enged\xE9lyezve) \u2013 kikapcsol\xE1s`;
+    b.setAttribute("aria-label", b.title);
+    sel.hidden = !on;
+    sel.value = String(notif.lead);
+  }
+  async function toggleNotif() {
+    if (notif.on) {
+      notif.on = false;
+      save();
+      renderNotif();
+      toast("A hat\xE1rid\u0151-\xE9rtes\xEDt\xE9sek kikapcsolva.");
+      return;
+    }
+    let p = perm();
+    if (p === "default") {
+      try {
+        p = await Notification.requestPermission();
+      } catch {
+        p = "denied";
+      }
+    }
+    notif.on = true;
+    save();
+    renderNotif();
+    if (p === "granted") toast(`\xC9rtes\xEDtek a hat\xE1rid\u0151 el\u0151tt ${notif.lead} perccel (a lapnak nyitva kell lennie).`);
+    else toast("Rendszer\xE9rtes\xEDt\xE9s nincs enged\xE9lyezve (" + (p === "unsupported" ? "ez a b\xF6ng\xE9sz\u0151 nem t\xE1mogatja" : "a b\xF6ng\xE9sz\u0151 vagy a f\xE1jl:// c\xEDm letiltja") + "), ez\xE9rt az oldalon bel\xFCl \xE9s a lap c\xEDm\xE9ben jelzek. Rendszer\xE9rtes\xEDt\xE9shez haszn\xE1ld az https-es (pl. GitHub Pages) c\xEDmet.");
+    setTimeout(() => checkDeadlines(), 4800);
+  }
+  function setLead(v) {
+    if (!LEADS.includes(v)) return;
+    notif.lead = v;
+    save();
+    renderNotif();
+    checkDeadlines();
+  }
+  function show(items) {
+    const first = items[0], many = items.length > 3;
+    const title = many ? `Feladatnapl\xF3 \xB7 ${items.length} hat\xE1rid\u0151` : first.stage === "over" || first.stage === "overday" ? "Feladatnapl\xF3 \xB7 lej\xE1rt hat\xE1rid\u0151" : "Feladatnapl\xF3 \xB7 k\xF6zeled\u0151 hat\xE1rid\u0151";
+    const body = many ? items.slice(0, 3).map((i) => i.text).join("\n") + `
+\u2026 \xE9s m\xE9g ${items.length - 3}` : items.map((i) => i.text).join("\n");
+    let sys = false;
+    if (perm() === "granted") {
+      try {
+        const n = new Notification(title, { body, tag: many ? "feladatnaplo-sok" : first.key });
+        n.onclick = () => {
+          try {
+            window.focus();
+          } catch {
+          }
+          flash(first.id);
+          n.close();
+        };
+        sys = true;
+      } catch {
+      }
+    }
+    if (!sys || document.visibilityState === "visible") toast(body.split("\n")[0] + (items.length > 1 ? ` (+${items.length - 1})` : ""), "Mutasd", () => flash(first.id));
+    if (document.visibilityState !== "visible") {
+      ui.alertFlag = true;
+      renderHeader();
+    }
+  }
+  function checkDeadlines(now = Date.now()) {
+    if (!notif.on) return 0;
+    const sent = pruneSent(getSent(), now), items = pendingAlerts(st.tasks, now, notif.lead, sent);
+    if (!items.length) {
+      putSent(sent);
+      return 0;
+    }
+    for (const i of items) sent[i.key] = now;
+    putSent(sent);
+    show(items);
+    return items.length;
+  }
+  window.addEventListener("focus", () => {
+    if (ui.alertFlag) {
+      ui.alertFlag = false;
+      renderHeader();
+    }
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && ui.alertFlag) {
+      ui.alertFlag = false;
+      renderHeader();
+    }
+  });
+
   // src/audit.js
   var snap = null;
   function resetSnap() {
@@ -2512,6 +2791,527 @@ button.hm-c:hover{outline:1px solid var(--ink)}
     for (const e of r.events) st.hist.push(e);
     st.dirtyH = true;
     return true;
+  }
+
+  // src/templates-model.js
+  var TPL_HEADER = ["id", "szoveg", "megbizo", "szabaly", "param", "elore", "ido", "aktiv", "utolso", "modositva"];
+  var RULES = {
+    havi_nap: { name: "Havi: adott napon", param: { min: 1, max: 31, def: 15, label: "nap" } },
+    havi_munkanap: { name: "Havi: N. munkanapon", param: { min: 1, max: 23, def: 5, label: "munkanap" } },
+    havi_utolso_munkanap: { name: "Havi: utols\xF3 munkanapon", param: null },
+    heti: { name: "Hetente", param: { min: 1, max: 7, def: 1, label: "h\xE9tf\u0151 = 1 \u2026 vas\xE1rnap = 7" } },
+    napi_munkanap: { name: "Minden munkanapon", param: null }
+  };
+  var MAX_AHEAD = 14;
+  var CATCHUP = { napi_munkanap: 0, heti: 3, havi_nap: 14, havi_munkanap: 14, havi_utolso_munkanap: 14 };
+  var WD_LOC = ["", "h\xE9tf\u0151n", "kedden", "szerd\xE1n", "cs\xFCt\xF6rt\xF6k\xF6n", "p\xE9nteken", "szombaton", "vas\xE1rnap"];
+  var pad2 = (n) => String(n).padStart(2, "0");
+  var parseD = (ds) => {
+    const [y, m, d] = ds.split("-").map(Number);
+    return new Date(y, m - 1, d);
+  };
+  var addDays = (ds, n) => {
+    const d = parseD(ds);
+    d.setDate(d.getDate() + n);
+    return dstr(d);
+  };
+  function easter(y) {
+    const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3);
+    const h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+    const mo = Math.floor((h + l - 7 * m + 114) / 31), da = (h + l - 7 * m + 114) % 31 + 1;
+    return new Date(y, mo - 1, da);
+  }
+  var hol = /* @__PURE__ */ new Map();
+  function holidays(y) {
+    if (hol.has(y)) return hol.get(y);
+    const s = new Set(["01-01", "03-15", "05-01", "08-20", "10-23", "11-01", "12-25", "12-26"].map((x) => `${y}-${x}`)), e = easter(y);
+    for (const off of [-2, 1, 50]) {
+      const d = new Date(e.getFullYear(), e.getMonth(), e.getDate() + off);
+      s.add(dstr(d));
+    }
+    hol.set(y, s);
+    return s;
+  }
+  var isWorkday = (ds) => {
+    const d = parseD(ds), w = d.getDay();
+    return w !== 0 && w !== 6 && !holidays(d.getFullYear()).has(ds);
+  };
+  var daysInMonth = (y, m) => new Date(y, m, 0).getDate();
+  function workdayIndex(ds) {
+    if (!isWorkday(ds)) return 0;
+    const [y, m, d] = ds.split("-").map(Number);
+    let n = 0;
+    for (let i = 1; i <= d; i++) if (isWorkday(`${y}-${pad2(m)}-${pad2(i)}`)) n++;
+    return n;
+  }
+  function isLastWorkday(ds) {
+    if (!isWorkday(ds)) return false;
+    const [y, m, d] = ds.split("-").map(Number);
+    for (let i = d + 1; i <= daysInMonth(y, m); i++) if (isWorkday(`${y}-${pad2(m)}-${pad2(i)}`)) return false;
+    return true;
+  }
+  function isDue(t, ds) {
+    const [y, m, d] = ds.split("-").map(Number), p = +t.param;
+    switch (t.szabaly) {
+      case "napi_munkanap":
+        return isWorkday(ds);
+      case "heti":
+        return (parseD(ds).getDay() + 6) % 7 + 1 === p;
+      case "havi_nap":
+        return d === Math.min(p, daysInMonth(y, m));
+      case "havi_munkanap":
+        return workdayIndex(ds) === p;
+      case "havi_utolso_munkanap":
+        return isLastWorkday(ds);
+      default:
+        return false;
+    }
+  }
+  function dueDates(t, from, to) {
+    const out = [];
+    if (from > to) return out;
+    for (let ds = from, n = 0; ds <= to && n < 800; ds = addDays(ds, 1), n++) if (isDue(t, ds)) out.push(ds);
+    return out;
+  }
+  function nextDue(t, from) {
+    return dueDates(t, from, addDays(from, 400))[0] || "";
+  }
+  function describeRule(t) {
+    const p = +t.param;
+    const when = { napi_munkanap: "minden munkanapon", heti: "hetente " + (WD_LOC[p] || "?"), havi_nap: `minden h\xF3nap ${p}. napj\xE1n`, havi_munkanap: `minden h\xF3nap ${p}. munkanapj\xE1n`, havi_utolso_munkanap: "minden h\xF3nap utols\xF3 munkanapj\xE1n" }[t.szabaly] || "?";
+    const ahead = +t.elore > 0 ? `, ${t.elore} nappal el\u0151tte jelenik meg` : "";
+    return when + ahead + (t.ido ? `, hat\xE1rid\u0151 ${t.ido}` : ", hat\xE1rid\u0151 a nap v\xE9ge");
+  }
+  function planGeneration(templates, today, existingIds, nowStamp) {
+    const items = [], upto = /* @__PURE__ */ new Map();
+    for (const t of templates) {
+      if (t.aktiv === "nem") continue;
+      const to = addDays(today, Math.min(MAX_AHEAD, Math.max(0, +t.elore || 0)));
+      const lo = [t.utolso ? addDays(t.utolso, 1) : today, addDays(today, -(CATCHUP[t.szabaly] ?? 0))].reduce((a, b) => a > b ? a : b);
+      let any = false;
+      for (const d of dueDates(t, lo, to).slice(-5)) {
+        any = true;
+        const id = `s_${t.id}_${d}`;
+        if (existingIds.has(id)) continue;
+        items.push({ tpl: t, due: d, task: {
+          id,
+          datum: today,
+          feladat: t.szoveg,
+          megbizo: t.megbizo || "",
+          hatarido: t.ido ? `${d}T${t.ido}` : d,
+          statusz: "nyitott",
+          letrehozva: nowStamp,
+          modositva: nowStamp,
+          lezarva: "",
+          tarolo: ""
+        } });
+      }
+      if (any && to > (t.utolso || "")) upto.set(t.id, to);
+    }
+    return { items, upto };
+  }
+  var okTime = (s) => /^([01]\d|2[0-3]):[0-5]\d$/.test(s);
+  function normTemplate(r) {
+    const rule = RULES[r.szabaly];
+    if (!rule) return null;
+    const szoveg = String(r.szoveg || "").replace(/\s+/g, " ").trim();
+    if (!szoveg) return null;
+    let param = 0;
+    if (rule.param) {
+      param = parseInt(r.param, 10);
+      if (!(param >= rule.param.min && param <= rule.param.max)) return null;
+    }
+    const elore = Math.min(MAX_AHEAD, Math.max(0, parseInt(r.elore, 10) || 0)), ido = String(r.ido || "").trim();
+    const utolso = normDate(r.utolso || ""), mod = normStamp(r.modositva || "");
+    return {
+      id: String(r.id || "").trim(),
+      szoveg,
+      megbizo: String(r.megbizo || "").replace(/\s+/g, " ").trim(),
+      szabaly: r.szabaly,
+      param,
+      elore,
+      ido: okTime(ido) ? ido : "",
+      aktiv: ["nem", "0", "false", "no", "n"].includes(fold(r.aktiv || "").trim()) ? "nem" : "igen",
+      utolso,
+      modositva: mod
+    };
+  }
+  function parseTemplates(raw) {
+    const d = detectDelimiter(raw), rows = parseCSV(raw, d);
+    if (!rows.length) return [];
+    const head = rows[0].map((s) => fold(s.trim())), idx = {};
+    head.forEach((h, i) => {
+      if (!(h in idx)) idx[h] = i;
+    });
+    const body = "szabaly" in idx ? rows.slice(1) : [], out = [], seen = /* @__PURE__ */ new Set();
+    for (const r of body) {
+      const o = {};
+      TPL_HEADER.forEach((k) => {
+        o[k] = idx[k] !== void 0 ? r[idx[k]] : "";
+      });
+      const t = normTemplate(o);
+      if (!t || !t.id || seen.has(t.id)) continue;
+      seen.add(t.id);
+      out.push(t);
+    }
+    return out;
+  }
+  var templatesToCSV = (list) => "\uFEFF" + [TPL_HEADER.join(";"), ...list.map((t) => TPL_HEADER.map((k) => csvf(t[k])).join(";"))].join("\r\n") + "\r\n";
+  function mergeTemplatesInto(target, incoming, deleted) {
+    const map = new Map(target.map((t) => [t.id, t]));
+    let changed = 0;
+    for (const d of incoming) {
+      if (deleted && deleted.has(d.id)) continue;
+      const m = map.get(d.id);
+      if (!m) {
+        target.push({ ...d });
+        map.set(d.id, target[target.length - 1]);
+        changed++;
+        continue;
+      }
+      const utolso = (m.utolso || "") >= (d.utolso || "") ? m.utolso : d.utolso;
+      if ((d.modositva || "") > (m.modositva || "")) {
+        Object.assign(m, d, { utolso });
+        changed++;
+      } else if (utolso !== m.utolso) {
+        m.utolso = utolso;
+        changed++;
+      }
+    }
+    return changed;
+  }
+
+  // src/autocomplete.js
+  var ac = { input: null, items: [], on: 0, touched: false };
+  function acItems(q) {
+    const counts = countsByKey(), nq = pkey(q);
+    const items = suggestPeople(q, st.people, counts).map((s) => ({ name: s.p.nev, tier: s.tier, n: counts.get(pkey(s.p.nev)) || 0, note: s.p.megjegyzes }));
+    if (nq && !exactPerson(q, st.people)) items.push({ isNew: true, name: normName(q) });
+    return items;
+  }
+  function acRender() {
+    const box = $("#ac"), nq = pkey(ac.input.value);
+    let html = "", fz = false;
+    ac.items.forEach((it, i) => {
+      if (it.tier === 5 && !fz) {
+        fz = true;
+        html += '<div class="ac-h">Erre gondolt\xE1l?</div>';
+      }
+      if (it.isNew) html += `<div class="ac-i new${i === ac.on ? " on" : ""}" data-i="${i}"><span>+ \xDAj megb\xEDz\xF3: \u201E${esc(it.name)}\u201D</span></div>`;
+      else html += `<div class="ac-i${i === ac.on ? " on" : ""}" data-i="${i}"><span>${it.tier < 5 && nq ? hl(it.name, [nq]) : esc(it.name)}${it.note ? ` <small>${esc(it.note)}</small>` : ""}</span><small>${it.n} feladat</small></div>`;
+    });
+    box.innerHTML = html;
+    box.hidden = !ac.items.length;
+    acPlace();
+    const on = box.querySelector(".on");
+    if (on) {
+      const t = on.offsetTop, b = t + on.offsetHeight;
+      if (t < box.scrollTop) box.scrollTop = t;
+      else if (b > box.scrollTop + box.clientHeight) box.scrollTop = b - box.clientHeight;
+    }
+  }
+  function acPlace() {
+    if (!ac.input) return;
+    const r = ac.input.getBoundingClientRect();
+    Object.assign($("#ac").style, { left: r.left + "px", top: r.bottom + 2 + "px", width: Math.max(r.width, 270) + "px" });
+  }
+  function acOpen(input) {
+    ac.input = input;
+    ac.items = acItems(input.value);
+    ac.on = 0;
+    ac.touched = false;
+    acRender();
+  }
+  function acClose() {
+    $("#ac").hidden = true;
+    ac.items = [];
+    ac.input = null;
+  }
+  function markUnknown(input) {
+    const v = input.value.trim();
+    input.classList.toggle("unk", !!v && !exactPerson(v, st.people));
+  }
+  function acPick(i) {
+    const it = ac.items[i], input = ac.input;
+    if (!it || !input) return;
+    input.value = it.isNew ? addPerson(it.name, true) : it.name;
+    acClose();
+    markUnknown(input);
+  }
+  function resolveWho(input) {
+    const v = normName(input.value);
+    if (!v) return "";
+    const p = exactPerson(v, st.people);
+    if (p) {
+      if (p.aktiv === "nem") {
+        p.aktiv = "igen";
+        queueSave("p");
+        renderPeople();
+      }
+      return p.nev;
+    }
+    toast("A megb\xEDz\xF3 nincs a list\xE1ban \u2013 v\xE1lassz a javaslatok k\xF6z\xFCl, vagy add hozz\xE1 \xFAjk\xE9nt (\u201E+ \xDAj megb\xEDz\xF3\u201D).");
+    input.focus();
+    acOpen(input);
+    return null;
+  }
+  var isWho = (el) => !!(el && el.classList && el.classList.contains("who-input"));
+  document.addEventListener("focusin", (e) => {
+    if (isWho(e.target)) acOpen(e.target);
+  });
+  document.addEventListener("input", (e) => {
+    if (isWho(e.target)) {
+      acOpen(e.target);
+      markUnknown(e.target);
+    }
+  });
+  document.addEventListener("focusout", (e) => {
+    if (isWho(e.target)) {
+      acClose();
+      markUnknown(e.target);
+    }
+  });
+  $("#ac").addEventListener("mousedown", (e) => {
+    e.preventDefault();
+    const i = e.target.closest("[data-i]");
+    if (i) acPick(+i.dataset.i);
+  });
+  window.addEventListener("scroll", (e) => {
+    if (ac.input && e.target !== $("#ac")) acPlace();
+  }, true);
+  window.addEventListener("resize", acPlace);
+  document.addEventListener("keydown", (e) => {
+    if (!ac.input || e.target !== ac.input) return;
+    const k = e.key, n = ac.items.length, v = normName(ac.input.value), ex = exactPerson(v, st.people);
+    if (k === "ArrowDown" || k === "ArrowUp") {
+      e.preventDefault();
+      if (n) {
+        ac.on = (ac.on + (k === "ArrowDown" ? 1 : n - 1)) % n;
+        ac.touched = true;
+        acRender();
+      }
+    } else if (k === "Escape") {
+      if (!$("#ac").hidden) {
+        e.preventDefault();
+        e.stopPropagation();
+        acClose();
+      }
+    } else if (k === "Enter") {
+      if (ex) {
+        ac.input.value = ex.nev;
+        acClose();
+      } else if (n && (v || ac.touched)) {
+        e.preventDefault();
+        acPick(ac.on);
+      }
+    } else if (k === "Tab" && v && !ex && n && !ac.items[ac.on].isNew) acPick(ac.on);
+  }, true);
+
+  // src/templates.js
+  var WD = ["H\xE9tf\u0151", "Kedd", "Szerda", "Cs\xFCt\xF6rt\xF6k", "P\xE9ntek", "Szombat", "Vas\xE1rnap"];
+  function generateDue() {
+    if (!st.booted || !st.templates.length) return 0;
+    const ids = new Set(st.tasks.map((t) => t.id));
+    st.deleted.forEach((id) => ids.add(id));
+    const { items, upto } = planGeneration(st.templates, todayStr(), ids, stamp());
+    if (!items.length && !upto.size) return 0;
+    for (const it of items) st.tasks.push(it.task);
+    for (const t of st.templates) if (upto.has(t.id)) t.utolso = upto.get(t.id);
+    if (items.length) queueSave();
+    queueSave("t");
+    render();
+    if (items.length) toast(items.length === 1 ? "Ism\xE9tl\u0151d\u0151 feladat l\xE9trehozva: " + items[0].task.feladat.slice(0, 80) : `${items.length} ism\xE9tl\u0151d\u0151 feladat l\xE9trehozva.`);
+    return items.length;
+  }
+  function createNow(id) {
+    const t = st.templates.find((x) => x.id === id);
+    if (!t) return;
+    const due = nextDue(t, todayStr());
+    if (!due) {
+      toast("Egy \xE9ven bel\xFCl nincs esed\xE9kess\xE9g.");
+      return;
+    }
+    const tid = `s_${t.id}_${due}`;
+    if (st.tasks.some((x) => x.id === tid)) {
+      toast("Ez az esed\xE9kess\xE9g m\xE1r l\xE9tre van hozva.");
+      return;
+    }
+    const now = stamp();
+    st.tasks.push({ id: tid, datum: todayStr(), feladat: t.szoveg, megbizo: t.megbizo || "", hatarido: t.ido ? `${due}T${t.ido}` : due, statusz: "nyitott", letrehozva: now, modositva: now, lezarva: "", tarolo: "" });
+    queueSave();
+    render();
+    toast(`L\xE9trehozva: ${t.szoveg.slice(0, 60)} (hat\xE1rid\u0151 ${due.slice(5).replace("-", ".")}.)`);
+  }
+  function setTemplatesOpen(on) {
+    ov.tpl = on;
+    try {
+      localStorage.setItem(LS_TPL, on ? "1" : "0");
+    } catch {
+    }
+    if (!on) {
+      ui.tplEdit = null;
+      ui.tplDraft = null;
+    }
+    renderTemplates(true);
+    if (on) $("#tpl").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+  function openTemplateForm(id, draft) {
+    ui.tplEdit = id || "new";
+    ui.tplDraft = draft || null;
+    ov.tpl = true;
+    try {
+      localStorage.setItem(LS_TPL, "1");
+    } catch {
+    }
+    renderTemplates(true);
+    $("#tpl").scrollIntoView({ behavior: "smooth", block: "nearest" });
+    const i = document.querySelector("#tpl .tpl-form [name=szoveg]");
+    if (i) i.focus();
+  }
+  function templateFromTask(id) {
+    const t = st.tasks.find((x) => x.id === id);
+    if (!t) return;
+    openTemplateForm(null, { szoveg: t.feladat, megbizo: t.megbizo || "", ido: t.hatarido && t.hatarido.length > 10 ? t.hatarido.slice(11, 16) : "16:30" });
+  }
+  var blank = () => ({ id: "", szoveg: "", megbizo: "", szabaly: "havi_munkanap", param: 5, elore: 0, ido: "16:30", aktiv: "igen", utolso: "", modositva: "" });
+  function formHTML() {
+    const cur = ui.tplEdit === "new" ? { ...blank(), ...ui.tplDraft || {} } : st.templates.find((x) => x.id === ui.tplEdit);
+    if (!cur) {
+      ui.tplEdit = null;
+      return "";
+    }
+    const r = RULES[cur.szabaly] || RULES.havi_munkanap, pn = r.param && cur.szabaly !== "heti" ? cur.param : RULES.havi_munkanap.param.def;
+    return `<form class="tpl-form" data-id="${esc(ui.tplEdit === "new" ? "" : cur.id)}" autocomplete="off">
+    <label class="f1"><span class="cap">Feladat sz\xF6vege</span><input type="text" name="szoveg" required maxlength="300" value="${esc(cur.szoveg)}" placeholder="pl. Havi sz\xE1mviteli riport #riport"></label>
+    <label><span class="cap">Megb\xEDz\xF3</span><input type="text" name="megbizo" class="who-input" autocomplete="off" value="${esc(cur.megbizo)}" placeholder="kezdd el g\xE9pelni a nev\xE9t\u2026"></label>
+    <label><span class="cap">Ism\xE9tl\u0151d\xE9s</span><select name="szabaly">${Object.entries(RULES).map(([k, v]) => `<option value="${k}"${k === cur.szabaly ? " selected" : ""}>${esc(v.name)}</option>`).join("")}</select></label>
+    <label class="tpl-p" data-p="n"><span class="cap">${cur.szabaly === "havi_nap" ? "A h\xF3nap h\xE1nyadik napja" : "H\xE1nyadik munkanap"}</span><input type="number" name="pn" min="1" max="${cur.szabaly === "havi_nap" ? 31 : 23}" value="${pn}"></label>
+    <label class="tpl-p" data-p="w"><span class="cap">A h\xE9t napja</span><select name="pw">${WD.map((n, i) => `<option value="${i + 1}"${cur.szabaly === "heti" && +cur.param === i + 1 ? " selected" : ""}>${n}</option>`).join("")}</select></label>
+    <label><span class="cap">Megjelenik (nappal el\u0151tte)</span><input type="number" name="elore" min="0" max="${MAX_AHEAD}" value="${cur.elore}"></label>
+    <label><span class="cap">Hat\xE1rid\u0151 ideje</span><input type="time" name="ido" value="${esc(cur.ido)}" title="\xDCresen hagyva a nap v\xE9g\xE9ig \xE9rv\xE9nyes"></label>
+    <div class="tpl-act"><button class="primary" type="submit">${ui.tplEdit === "new" ? "Sablon l\xE9trehoz\xE1sa" : "Ment\xE9s"}</button><button type="button" class="mini" data-tact="cancel">M\xE9gse</button></div>
+    <p class="tpl-prev hint" aria-live="polite"></p>
+  </form>`;
+  }
+  function readForm(f) {
+    const fd = new FormData(f), szabaly = String(fd.get("szabaly"));
+    const old = st.templates.find((x) => x.id === f.dataset.id);
+    return normTemplate({
+      id: f.dataset.id || "",
+      szoveg: fd.get("szoveg"),
+      megbizo: fd.get("megbizo"),
+      szabaly,
+      param: szabaly === "heti" ? fd.get("pw") : fd.get("pn"),
+      elore: fd.get("elore"),
+      ido: fd.get("ido"),
+      aktiv: old ? old.aktiv : "igen",
+      utolso: old ? old.utolso : "",
+      modositva: old ? old.modositva : ""
+    });
+  }
+  function syncTemplateForm(f) {
+    const rule = f.elements.szabaly.value, r = RULES[rule];
+    f.querySelectorAll(".tpl-p").forEach((l) => {
+      l.hidden = !r.param || l.dataset.p === "w" !== (rule === "heti");
+    });
+    const pn = f.elements.pn;
+    if (r.param && rule !== "heti") {
+      pn.max = r.param.max;
+      if (+pn.value > r.param.max) pn.value = r.param.max;
+      f.querySelector("[data-p=n] .cap").textContent = rule === "havi_nap" ? "A h\xF3nap h\xE1nyadik napja" : "H\xE1nyadik munkanap";
+    }
+    const t = readForm(f), p = f.querySelector(".tpl-prev");
+    if (!t) {
+      p.textContent = "Add meg a feladat sz\xF6veg\xE9t \xE9s az ism\xE9tl\u0151d\xE9st.";
+      return;
+    }
+    const nx = nextDue(t, todayStr());
+    p.textContent = describeRule(t) + (nx ? ` \xB7 k\xF6vetkez\u0151 esed\xE9kess\xE9g: ${dayLabel(nx)}${nx === todayStr() ? " (ma)" : ""}` : "");
+  }
+  function saveTemplateForm(f) {
+    const who = resolveWho(f.elements.megbizo);
+    if (who === null) return;
+    f.elements.megbizo.value = who;
+    const t = readForm(f);
+    if (!t) {
+      toast("Hi\xE1nyz\xF3 vagy hib\xE1s adat: a sz\xF6veg \xE9s az ism\xE9tl\u0151d\xE9s k\xF6telez\u0151.");
+      return;
+    }
+    const stampNow = stamp();
+    if (f.dataset.id) {
+      const m = st.templates.find((x) => x.id === f.dataset.id);
+      if (!m) return;
+      Object.assign(m, t, { id: m.id, utolso: m.utolso, aktiv: m.aktiv, modositva: stampNow });
+    } else {
+      t.id = newId();
+      t.utolso = addDays(todayStr(), -1);
+      t.modositva = stampNow;
+      st.templates.push(t);
+      st.deletedT.delete(t.id);
+    }
+    ui.tplEdit = null;
+    ui.tplDraft = null;
+    queueSave("t");
+    renderTemplates(true);
+    const n = generateDue();
+    if (!n) toast("Sablon mentve.");
+  }
+  function templateAction(act, id) {
+    const t = st.templates.find((x) => x.id === id);
+    if (act === "cancel") {
+      ui.tplEdit = null;
+      ui.tplDraft = null;
+      renderTemplates(true);
+      return;
+    }
+    if (!t) return;
+    if (act === "edit") openTemplateForm(id);
+    else if (act === "now") createNow(id);
+    else if (act === "toggle") {
+      t.aktiv = t.aktiv === "nem" ? "igen" : "nem";
+      t.modositva = stamp();
+      if (t.aktiv === "igen") t.utolso = t.utolso > addDays(todayStr(), -1) ? t.utolso : addDays(todayStr(), -1);
+      queueSave("t");
+      renderTemplates(true);
+    } else if (act === "del") {
+      if (!confirm("T\xF6rl\xF6d ezt a sablont?\n\n" + t.szoveg.slice(0, 120) + "\n\nA m\xE1r l\xE9trehozott feladatok megmaradnak.")) return;
+      st.templates = st.templates.filter((x) => x !== t);
+      st.deletedT.add(id);
+      queueSave("t");
+      renderTemplates(true);
+      toast("Sablon t\xF6r\xF6lve.", "Visszavon\xE1s", () => {
+        st.templates.push(t);
+        st.deletedT.delete(id);
+        queueSave("t");
+        renderTemplates(true);
+      });
+    }
+  }
+  var lastKey2 = "";
+  function renderTemplates(force) {
+    $("#btnTpl").textContent = `Sablonok (${st.templates.length})`;
+    $("#btnTpl").setAttribute("aria-pressed", String(ov.tpl));
+    const box = $("#tpl");
+    box.hidden = !ov.tpl;
+    if (!ov.tpl) {
+      lastKey2 = "";
+      return;
+    }
+    if (!force && ui.tplEdit && box.contains(document.activeElement)) return;
+    const today = todayStr(), key = JSON.stringify([st.templates, ui.tplEdit, ui.tplDraft, today]);
+    if (!force && key === lastKey2) return;
+    lastKey2 = key;
+    $("#tplCount").textContent = st.templates.length ? `${st.templates.filter((t) => t.aktiv !== "nem").length} akt\xEDv / ${st.templates.length}` : "";
+    const row = (t) => {
+      const nx = t.aktiv === "nem" ? "" : nextDue(t, today), off = t.aktiv === "nem";
+      return `<div class="trow${off ? " off" : ""}" data-id="${esc(t.id)}"><div class="tmain"><b>${esc(t.szoveg)}</b>${t.megbizo ? `<small>${esc(t.megbizo)}</small>` : ""}${off ? "<small>sz\xFCnetel</small>" : ""}<span class="dim">${esc(describeRule(t))}</span></div>
+      <span class="mono tnext" title="K\xF6vetkez\u0151 esed\xE9kess\xE9g">${off ? "\u2014" : nx ? esc(dayLabel(nx)) : "nincs 1 \xE9ven bel\xFCl"}</span>
+      <span class="tact"><button type="button" class="mini" data-tact="now" title="A k\xF6vetkez\u0151 esed\xE9kess\xE9g l\xE9trehoz\xE1sa most" aria-label="L\xE9trehoz\xE1s most">\u25B6 most</button><button type="button" class="mini" data-tact="edit" title="Szerkeszt\xE9s" aria-label="Szerkeszt\xE9s">\u270E</button><button type="button" class="mini" data-tact="toggle" title="${off ? "\xDAjra akt\xEDv" : "Sz\xFCneteltet\xE9s"}" aria-label="${off ? "\xDAjra akt\xEDv" : "Sz\xFCneteltet\xE9s"}">${off ? "\u25B7" : "\u23F8"}</button><button type="button" class="mini" data-tact="del" title="T\xF6rl\xE9s" aria-label="T\xF6rl\xE9s">\u2715</button></span></div>`;
+    };
+    const list = st.templates.slice().sort((a, b) => (a.aktiv === "nem") - (b.aktiv === "nem") || a.szoveg.localeCompare(b.szoveg, "hu"));
+    $("#tplBody").innerHTML = (ui.tplEdit ? formHTML() : "") + (list.length ? list.map(row).join("") : ui.tplEdit ? "" : '<div class="empty sm">M\xE9g nincs sablon. P\xE9lda: \u201EHavi sz\xE1mviteli riport\u201D \u2013 minden h\xF3nap 5. munkanapj\xE1n, 3 nappal el\u0151tte jelenik meg, hat\xE1rid\u0151 16:30. Egy megl\xE9v\u0151 feladat sor\xE1ban a \u21BB gombbal is k\xE9sz\xEDthetsz bel\u0151le sablont.</div>');
+    const f = $("#tplBody .tpl-form");
+    if (f) syncTemplateForm(f);
   }
 
   // src/storage.js
@@ -2549,6 +3349,10 @@ button.hm-c:hover{outline:1px solid var(--ink)}
     } catch {
     }
     try {
+      localStorage.setItem(LS_T, templatesToCSV(st.templates));
+    } catch {
+    }
+    try {
       localStorage.setItem(LS_S, sessionsToCSV(st.sessions));
     } catch {
     }
@@ -2562,6 +3366,8 @@ button.hm-c:hover{outline:1px solid var(--ink)}
       reconcilePeople(st.tasks, st.people);
       const rh = localStorage.getItem(LS_H);
       st.hist = rh ? parseHistory(rh) : [];
+      const rt2 = localStorage.getItem(LS_T);
+      st.templates = rt2 ? parseTemplates(rt2) : [];
       const rs = localStorage.getItem(LS_S);
       st.sessions = rs ? parseSessions(rs).sessions : [];
     } catch {
@@ -2634,6 +3440,7 @@ button.hm-c:hover{outline:1px solid var(--ink)}
       st.fhP = await st.dir.getFileHandle(PEOPLE_FILE, { create: true });
       st.fhH = await st.dir.getFileHandle(HIST_FILE, { create: true });
       st.fhS = await st.dir.getFileHandle(SESS_FILE, { create: true });
+      st.fhT = await st.dir.getFileHandle(TPL_FILE, { create: true });
       const file = await st.fh.getFile();
       st.lastMod = file.lastModified;
       const raw = await decodeFile(file);
@@ -2666,6 +3473,11 @@ button.hm-c:hover{outline:1px solid var(--ink)}
         if (pS.bad || pS.fixed) await schemaBackup(rawS, "munkamenetek", "javitas-elott");
         mergeSessions(st.sessions, pS.sessions);
       }
+      const fileT = await st.fhT.getFile();
+      st.lastModT = fileT.lastModified;
+      const rawT = await decodeFile(fileT);
+      if (rawT.trim()) await dailyBackup(rawT, "sablonok");
+      mergeTemplatesInto(st.templates, parseTemplates(rawT), st.deletedT);
       const off = getOffline();
       if (off) {
         mergeInto(st.tasks, disk, st.deleted);
@@ -2685,7 +3497,8 @@ button.hm-c:hover{outline:1px solid var(--ink)}
       if (needP) st.dirtyP = true;
       if (rawH !== histToCSV(st.hist).slice(1)) st.dirtyH = true;
       if (!st.sessBlocked && rawS !== sessionsToCSV(st.sessions).slice(1)) st.dirtyS = true;
-      if (needT || needP || st.dirtyH || st.dirtyS) await flush();
+      if ((rawT.trim() || st.templates.length) && rawT !== templatesToCSV(st.templates).slice(1)) st.dirtyT = true;
+      if (needT || needP || st.dirtyH || st.dirtyS || st.dirtyT) await flush();
       else st.savedAt = /* @__PURE__ */ new Date();
       const msg = [];
       if (kind === "v1" || kind === "v0") msg.push("A CSV \xE1talak\xEDtva az \xFAj szerkezetre. Az eredeti a \u201Ementesek\u201D mapp\xE1ban van.");
@@ -2694,6 +3507,7 @@ button.hm-c:hover{outline:1px solid var(--ink)}
       if (!diskP && st.people.length) msg.push(`Megb\xEDz\xF3k lista l\xE9trehozva a feladatokb\xF3l: ${st.people.length} n\xE9v (megbizok.csv).`);
       else if (rec.added.length) msg.push(`${rec.added.length} \xFAj megb\xEDz\xF3 felker\xFClt a list\xE1ra.`);
       if (msg.length) toast(msg.join(" "));
+      if (st.booted) generateDue();
     } catch (e) {
       st.mode = "needperm";
       st.err = e;
@@ -2738,6 +3552,7 @@ button.hm-c:hover{outline:1px solid var(--ink)}
     else if (kind === "s") {
       if (!st.sessBlocked) st.dirtyS = true;
     } else if (kind === "h") st.dirtyH = true;
+    else if (kind === "t") st.dirtyT = true;
     else st.dirty = true;
     persistLocal();
     if (st.mode !== "folder") setOffline(true);
@@ -2768,7 +3583,7 @@ button.hm-c:hover{outline:1px solid var(--ink)}
     st.err = null;
     renderStatus();
     try {
-      while (st.dirty || st.dirtyP || st.dirtyH || st.dirtyS) {
+      while (st.dirty || st.dirtyP || st.dirtyH || st.dirtyS || st.dirtyT) {
         if (st.dirtyP) await flushAux("P", (raw) => mergePeopleInto(st.people, parsePeople(raw), st.deletedP), () => peopleToCSV(st.people));
         if (st.dirtyH) await flushAux("H", (raw) => mergeHistory(st.hist, parseHistory(raw)), () => histToCSV(st.hist));
         if (st.dirtyS) {
@@ -2780,6 +3595,7 @@ button.hm-c:hover{outline:1px solid var(--ink)}
           announceSessions();
           if (changed) render();
         }
+        if (st.dirtyT) await flushAux("T", (raw) => mergeTemplatesInto(st.templates, parseTemplates(raw), st.deletedT), () => templatesToCSV(st.templates));
         if (st.dirty) {
           st.dirty = false;
           const f = await st.fh.getFile();
@@ -2806,6 +3622,7 @@ button.hm-c:hover{outline:1px solid var(--ink)}
       st.dirtyP = true;
       st.dirtyH = true;
       st.dirtyS = !st.sessBlocked;
+      st.dirtyT = true;
       st.err = e;
       if (e && e.name === "NotAllowedError") st.mode = "needperm";
       else st.retryTimer = setTimeout(flush, 15e3);
@@ -2846,7 +3663,7 @@ button.hm-c:hover{outline:1px solid var(--ink)}
     }
   }
   async function checkExternal() {
-    if (st.mode !== "folder" || st.dirty || st.dirtyP || st.dirtyH || st.dirtyS || st.saving || st.editing || ov.pEdit != null || !st.fh) return;
+    if (st.mode !== "folder" || st.dirty || st.dirtyP || st.dirtyH || st.dirtyS || st.dirtyT || st.saving || st.editing || ov.pEdit != null || !st.fh) return;
     try {
       let changed = false;
       const f = await st.fh.getFile();
@@ -2896,6 +3713,17 @@ button.hm-c:hover{outline:1px solid var(--ink)}
           }
         }
       }
+      if (st.fhT) {
+        const fT = await st.fhT.getFile();
+        if (fT.lastModified !== st.lastModT) {
+          st.lastModT = fT.lastModified;
+          const rawT = await decodeFile(fT);
+          if (mergeTemplatesInto(st.templates, parseTemplates(rawT), st.deletedT)) {
+            changed = true;
+            if (rawT !== templatesToCSV(st.templates).slice(1)) st.dirtyT = true;
+          }
+        }
+      }
       if (!changed) return;
       const rec = reconcilePeople(st.tasks, st.people);
       resetSnap();
@@ -2904,7 +3732,7 @@ button.hm-c:hover{outline:1px solid var(--ink)}
       render();
       persistLocal();
       toast("A f\xE1jl id\u0151k\xF6zben v\xE1ltozott \u2013 friss\xEDtettem.");
-      if (st.dirty || st.dirtyP || st.dirtyS) {
+      if (st.dirty || st.dirtyP || st.dirtyS || st.dirtyT) {
         renderStatus();
         st.saveTimer = setTimeout(flush, 300);
       }
@@ -3005,12 +3833,174 @@ A(z) ${mine.length} feladat a(z) \u201E${other.nev}\u201D al\xE1 ker\xFCl.`)) re
     box.querySelector("#pplBody").innerHTML = `<div class="prow head cap"><span>Megb\xEDz\xF3</span><span>k\xE9sz / nyitott</span><span>\xF6ssz.</span><span>nyit.</span><span>lej.</span><span>utols\xF3</span><span></span></div>` + s.rows.map(row).join("") + (s.none.total ? `<div class="prow none"><span class="dim">\u2014 nincs megb\xEDz\xF3 megadva</span>${bar(s.none)}${nums(s.none)}<span></span><span></span></div>` : "") + `<div class="prow sum"><span>\xD6sszesen${total ? ` \xB7 ${Math.round(100 * withWho / total)}% megb\xEDz\xF3val` : ""}</span><span></span><b class="mono">${total}</b><span></span><span></span><span></span><span></span></div>`;
   }
 
+  // src/summary.js
+  var dayOf = (s) => String(s || "").slice(0, 10);
+  var md3 = (ds) => {
+    const [, m, d] = ds.split("-").map(Number);
+    return `${MON[m - 1]} ${d}.`;
+  };
+  function summaryModel(tasks, sessions, days, now = Date.now(), cap = Infinity, opts = {}) {
+    const from = days[0], to = days[days.length - 1], set = new Set(days), ww = workStats(sessions, tasks, days, now, cap);
+    const msOf = new Map(ww.tasks.map((t) => [t.id, t.ms])), groups = /* @__PURE__ */ new Map();
+    const grp = (who) => {
+      const k = pkey(who);
+      let g = groups.get(k);
+      if (!g) {
+        g = { key: k, name: who ? who.replace(/\s+/g, " ").trim() : "", ms: 0, done: [], open: [] };
+        groups.set(k, g);
+      }
+      return g;
+    };
+    const row = (t) => ({ id: t.id, text: t.feladat, who: t.megbizo || "", datum: t.datum, day: dayOf(t.lezarva), ms: msOf.get(t.id) || 0, due: t.hatarido || "" });
+    for (const t of tasks) {
+      if (isParked(t)) continue;
+      if (t.statusz === "kesz") {
+        const d = dayOf(t.lezarva) || t.datum;
+        if (set.has(d)) grp(t.megbizo).done.push({ ...row(t), day: d });
+        else if (opts.open !== false && d > to && t.datum <= to) grp(t.megbizo).open.push(row(t));
+      } else if (opts.open !== false && t.datum <= to) grp(t.megbizo).open.push(row(t));
+    }
+    const names = new Map(ww.who.map((w) => [pkey(w.none ? "" : w.name), w.ms]));
+    let doneN = 0, openN = 0;
+    const out = [...groups.values()].filter((g) => g.done.length || g.open.length);
+    for (const g of out) {
+      g.ms = names.get(g.key) || 0;
+      doneN += g.done.length;
+      openN += g.open.length;
+      g.done.sort((a, b) => a.day.localeCompare(b.day) || a.text.localeCompare(b.text, "hu"));
+      g.open.sort((a, b) => a.datum.localeCompare(b.datum) || a.text.localeCompare(b.text, "hu"));
+    }
+    out.sort((a, b) => (a.key === "") - (b.key === "") || b.done.length - a.done.length || b.open.length - a.open.length || a.name.localeCompare(b.name, "hu"));
+    return { from, to, totalMs: ww.totalMs, doneN, openN, groups: out };
+  }
+  var NONE = "Megb\xEDz\xF3 n\xE9lk\xFCl";
+  var gname = (g) => g.name || NONE;
+  function summaryText(m, label, opts = {}) {
+    const L = [`Feladatnapl\xF3 \xF6sszefoglal\xF3 \xB7 ${label}`, `Elv\xE9gzett: ${m.doneN} feladat \xB7 m\xE9rt munkaid\u0151: ${fmtWork(m.totalMs)}` + (opts.open !== false ? ` \xB7 nyitva maradt: ${m.openN}` : "")];
+    const line = (r, kind) => `  \u2022 ${r.text} \u2014 ${kind === "done" ? md3(r.day) : "felv\xE9ve: " + md3(r.datum) + (r.due ? ", hat\xE1rid\u0151: " + md3(r.due.slice(0, 10)) : "")}${opts.time !== false && r.ms >= 3e4 ? " \xB7 " + fmtWork(r.ms) : ""}`;
+    for (const g of m.groups) {
+      if (!g.done.length) continue;
+      L.push("", `${gname(g)} (${g.done.length} k\xE9sz${opts.time !== false && g.ms >= 3e4 ? " \xB7 " + fmtWork(g.ms) + " m\xE9rve" : ""})`);
+      g.done.forEach((r) => L.push(line(r, "done")));
+    }
+    if (opts.open !== false && m.openN) {
+      L.push("", `Nyitva maradt (${m.openN})`);
+      for (const g of m.groups) g.open.forEach((r) => L.push(line(r, "open").replace("  \u2022 ", `  \u2022 [${gname(g)}] `)));
+    }
+    if (!m.doneN && !m.openN) L.push("", "Ebben az id\u0151szakban nincs lez\xE1rt vagy nyitott feladat.");
+    return L.join("\n");
+  }
+  var guard = (v) => /^[=+\-@\t\r]/.test(String(v)) ? "'" + v : String(v);
+  function summaryCSV(m, opts = {}) {
+    const head = ["statusz", "megbizo", "datum", "lezarva", "hatarido", "feladat", "merd_ido_perc"], rows = [];
+    for (const g of m.groups) {
+      for (const r of g.done) rows.push(["kesz", gname(g) === NONE ? "" : g.name, r.datum, r.day, r.due, r.text, Math.round(r.ms / 6e4)]);
+      if (opts.open !== false) for (const r of g.open) rows.push(["nyitott", g.name, r.datum, "", r.due, r.text, Math.round(r.ms / 6e4)]);
+    }
+    return "\uFEFF" + [head.join(";"), ...rows.map((r) => r.map((v, i) => i === 6 ? String(v) : csvq(guard(v))).join(";"))].join("\r\n") + "\r\n";
+  }
+
+  // src/sumpanel.js
+  ov.sm = "m";
+  ov.so = 0;
+  ov.sOpen = false;
+  ov.sTime = true;
+  ov.sTasks = true;
+  var md4 = (ds) => {
+    const [, m, d] = ds.split("-").map(Number);
+    return `${["jan.", "febr.", "m\xE1rc.", "\xE1pr.", "m\xE1j.", "j\xFAn.", "j\xFAl.", "aug.", "szept.", "okt.", "nov.", "dec."][m - 1]} ${d}.`;
+  };
+  function period2(now) {
+    const nd = new Date(now);
+    if (ov.sm === "w") {
+      const d = weekDays(ov.so, nd);
+      return { days: d, label: `${d[0].slice(0, 4)}. ${md4(d[0])} \u2013 ${md4(d[6])}` };
+    }
+    const mm = monthDays(ov.so, nd);
+    return { days: mm.days, label: mm.first.toLocaleDateString("hu-HU", { year: "numeric", month: "long" }) };
+  }
+  var summaryOpts = () => ({ time: ov.sTime, open: ov.sTasks });
+  function currentSummary() {
+    const now = Date.now(), pr = period2(now), m = summaryModel(st.tasks, st.sessions, pr.days, now, capOf(live.gap), summaryOpts());
+    return { m, pr, text: summaryText(m, pr.label, summaryOpts()), csv: summaryCSV(m, summaryOpts()) };
+  }
+  function renderSummary() {
+    $("#btnSum").setAttribute("aria-pressed", String(ov.sOpen));
+    const box = $("#sum");
+    box.hidden = !ov.sOpen;
+    if (!ov.sOpen) return;
+    const { m, pr, text } = currentSummary();
+    $("#sumMode").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.m === ov.sm)));
+    $("#sumRange").textContent = pr.label;
+    $("#sumTime").checked = ov.sTime;
+    $("#sumOpenT").checked = ov.sTasks;
+    $("#sumCount").textContent = `${m.doneN} k\xE9sz${ov.sTasks ? " \xB7 " + m.openN + " nyitva" : ""}`;
+    const ta = $("#sumText");
+    if (ta.value !== text) {
+      ta.value = text;
+      ta.rows = Math.min(24, Math.max(6, text.split("\n").length + 1));
+    }
+  }
+  function setSummaryOpen(on) {
+    ov.sOpen = on;
+    renderSummary();
+    if (on) $("#sum").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+  function setSummaryMode(m) {
+    ov.sm = m;
+    ov.so = 0;
+    renderSummary();
+  }
+  function shiftSummary(d) {
+    ov.so = d === 0 ? 0 : ov.so + d;
+    renderSummary();
+  }
+  function setSummaryOption(k, v) {
+    ov[k] = v;
+    renderSummary();
+  }
+  async function copySummary() {
+    const text = currentSummary().text;
+    try {
+      await navigator.clipboard.writeText(text);
+      toast("Az \xF6sszefoglal\xF3 a v\xE1g\xF3lapra ker\xFClt.");
+      return;
+    } catch {
+    }
+    const ta = $("#sumText");
+    ta.focus();
+    ta.select();
+    try {
+      if (document.execCommand("copy")) {
+        toast("Az \xF6sszefoglal\xF3 a v\xE1g\xF3lapra ker\xFClt.");
+        return;
+      }
+    } catch {
+    }
+    toast("A m\xE1sol\xE1s nem siker\xFClt \u2013 a sz\xF6veg ki van jel\xF6lve, Ctrl+C-vel m\xE1solhatod.");
+  }
+  function downloadSummary() {
+    const { m, csv } = currentSummary();
+    if (!m.doneN && !(ov.sTasks && m.openN)) {
+      toast("Ebben az id\u0151szakban nincs mit export\xE1lni.");
+      return;
+    }
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" })), a = document.createElement("a");
+    a.href = url;
+    a.download = `feladatnaplo_osszefoglalo_${m.from}_${m.to}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4e3);
+    toast(`CSV let\xF6ltve (${m.doneN + (ov.sTasks ? m.openN : 0)} sor).`);
+  }
+
   // src/render.js
   function renderHeader() {
     const u = urgency();
     $("#alertBadge").innerHTML = (u.over ? `<span class="badge over">LEJ\xC1RT ${u.over}</span>` : "") + (u.h1 ? `<span class="badge h1">\u22641 \xD3 \xB7 ${u.h1}</span>` : "") + (u.h2 ? `<span class="badge h2">\u22642 \xD3 \xB7 ${u.h2}</span>` : "");
     const n = u.over + u.h1 + u.h2;
-    document.title = (n ? `(${n}) ` : "") + "Feladatnapl\xF3";
+    document.title = (ui.alertFlag ? "\u{1F514} " : "") + (n ? `(${n}) ` : "") + "Feladatnapl\xF3";
     const freq = (get) => {
       const f = /* @__PURE__ */ new Map();
       st.tasks.forEach((t) => get(t).forEach((x) => {
@@ -3025,10 +4015,13 @@ A(z) ${mine.length} feladat a(z) \u201E${other.nev}\u201D al\xE1 ker\xFCl.`)) re
   }
   function render() {
     renderHeader();
+    renderNotif();
     renderDash();
     renderPeople();
     renderList();
     renderHeat();
+    renderTemplates();
+    renderSummary();
     renderJournal();
   }
   function flash(id, noScroll) {
@@ -3137,7 +4130,7 @@ A(z) ${mine.length} feladat a(z) \u201E${other.nev}\u201D al\xE1 ker\xFCl.`)) re
     <input type="checkbox" class="chk" data-act="toggle" ${done ? "checked" : ""} aria-label="K\xE9sz">
     <div class="body" title="${esc(tip)}"><span class="txt">${fmtText(t.feladat, terms)}</span>${done ? spentChip(t, now, wm) : ""}${working ? `<span class="chip wk" data-lt title="Folyamatban l\xE9v\u0151 munkamenet">${fmtHMS(durMs(act, now, capOf(live.gap)))}</span>` : ""}${t.megbizo ? `<button type="button" class="chip who" data-act="who" data-who="${esc(t.megbizo)}" title="Megb\xEDz\xF3 \u2013 kattint\xE1sra sz\u0171r\xE9s">${ICON_USER}${hl(t.megbizo, terms.filter((x) => x[0] !== "@" && x[0] !== "#"))}</button>` : ""}${cmt ? `<span class="cmt" title="${esc(fmtWhen(cmt.idopont))}${cmt.regi === "szunet" ? " \xB7 sz\xFCnetn\xE9l" : ""}">\u{1F4AC} ${esc(clip(cmt.uj, 160))}</span>` : ""}</div>
     ${di ? `<span class="chip dl ${di.state}" title="Hat\xE1rid\u0151: ${esc(t.hatarido.replace("T", " "))}">${ICON_CLOCK}${esc(di.label)}</span>` : ""}
-    <span class="acts">${done ? "" : working ? `<button type="button" class="icon go-b on" data-act="pause" title="Sz\xFCneteltet\xE9s" aria-label="Sz\xFCneteltet\xE9s">${ICON_PAUSE}</button>` : `<button type="button" class="icon go-b" data-act="start" title="Munka ind\xEDt\xE1sa" aria-label="Munka ind\xEDt\xE1sa">${ICON_PLAY}</button>`}${noteBtn(t)}${histBtn(t.id)}<button type="button" class="icon" data-act="edit" title="Szerkeszt\xE9s" aria-label="Szerkeszt\xE9s">\u270E</button></span></li>`;
+    <span class="acts">${done ? "" : working ? `<button type="button" class="icon go-b on" data-act="pause" title="Sz\xFCneteltet\xE9s" aria-label="Sz\xFCneteltet\xE9s">${ICON_PAUSE}</button>` : `<button type="button" class="icon go-b" data-act="start" title="Munka ind\xEDt\xE1sa" aria-label="Munka ind\xEDt\xE1sa">${ICON_PLAY}</button>`}${noteBtn(t)}<button type="button" class="icon tpl-b" data-act="mktpl" title="Sablon k\xE9sz\xEDt\xE9se ebb\u0151l (ism\xE9tl\u0151d\u0151 feladat)" aria-label="Sablon k\xE9sz\xEDt\xE9se">\u21BB</button>${histBtn(t.id)}<button type="button" class="icon" data-act="edit" title="Szerkeszt\xE9s" aria-label="Szerkeszt\xE9s">\u270E</button></span></li>`;
   }
   function spentChip(t, now, wm) {
     const e = (wm || workTotals(st.sessions, now, capOf(live.gap))).get(t.id);
@@ -3469,136 +4462,12 @@ A(z) ${mine.length} feladat a(z) \u201E${other.nev}\u201D al\xE1 ker\xFCl.`)) re
     const mk = Math.floor(n.getTime() / 6e4);
     if (mk !== lastMinute) {
       lastMinute = mk;
+      generateDue();
+      checkDeadlines();
       $("#dateLine").textContent = n.toLocaleDateString("hu-HU", { year: "numeric", month: "long", day: "numeric", weekday: "long" });
       if (!st.editing && ov.pEdit == null && document.visibilityState === "visible" && !(live.gap && document.activeElement && document.activeElement.closest && document.activeElement.closest(".ld-gap")) && !(document.activeElement && document.activeElement.closest && document.activeElement.closest(".ld-note, .note-add"))) render();
     }
   }
-
-  // src/autocomplete.js
-  var ac = { input: null, items: [], on: 0, touched: false };
-  function acItems(q) {
-    const counts = countsByKey(), nq = pkey(q);
-    const items = suggestPeople(q, st.people, counts).map((s) => ({ name: s.p.nev, tier: s.tier, n: counts.get(pkey(s.p.nev)) || 0, note: s.p.megjegyzes }));
-    if (nq && !exactPerson(q, st.people)) items.push({ isNew: true, name: normName(q) });
-    return items;
-  }
-  function acRender() {
-    const box = $("#ac"), nq = pkey(ac.input.value);
-    let html = "", fz = false;
-    ac.items.forEach((it, i) => {
-      if (it.tier === 5 && !fz) {
-        fz = true;
-        html += '<div class="ac-h">Erre gondolt\xE1l?</div>';
-      }
-      if (it.isNew) html += `<div class="ac-i new${i === ac.on ? " on" : ""}" data-i="${i}"><span>+ \xDAj megb\xEDz\xF3: \u201E${esc(it.name)}\u201D</span></div>`;
-      else html += `<div class="ac-i${i === ac.on ? " on" : ""}" data-i="${i}"><span>${it.tier < 5 && nq ? hl(it.name, [nq]) : esc(it.name)}${it.note ? ` <small>${esc(it.note)}</small>` : ""}</span><small>${it.n} feladat</small></div>`;
-    });
-    box.innerHTML = html;
-    box.hidden = !ac.items.length;
-    acPlace();
-    const on = box.querySelector(".on");
-    if (on) {
-      const t = on.offsetTop, b = t + on.offsetHeight;
-      if (t < box.scrollTop) box.scrollTop = t;
-      else if (b > box.scrollTop + box.clientHeight) box.scrollTop = b - box.clientHeight;
-    }
-  }
-  function acPlace() {
-    if (!ac.input) return;
-    const r = ac.input.getBoundingClientRect();
-    Object.assign($("#ac").style, { left: r.left + "px", top: r.bottom + 2 + "px", width: Math.max(r.width, 270) + "px" });
-  }
-  function acOpen(input) {
-    ac.input = input;
-    ac.items = acItems(input.value);
-    ac.on = 0;
-    ac.touched = false;
-    acRender();
-  }
-  function acClose() {
-    $("#ac").hidden = true;
-    ac.items = [];
-    ac.input = null;
-  }
-  function markUnknown(input) {
-    const v = input.value.trim();
-    input.classList.toggle("unk", !!v && !exactPerson(v, st.people));
-  }
-  function acPick(i) {
-    const it = ac.items[i], input = ac.input;
-    if (!it || !input) return;
-    input.value = it.isNew ? addPerson(it.name, true) : it.name;
-    acClose();
-    markUnknown(input);
-  }
-  function resolveWho(input) {
-    const v = normName(input.value);
-    if (!v) return "";
-    const p = exactPerson(v, st.people);
-    if (p) {
-      if (p.aktiv === "nem") {
-        p.aktiv = "igen";
-        queueSave("p");
-        renderPeople();
-      }
-      return p.nev;
-    }
-    toast("A megb\xEDz\xF3 nincs a list\xE1ban \u2013 v\xE1lassz a javaslatok k\xF6z\xFCl, vagy add hozz\xE1 \xFAjk\xE9nt (\u201E+ \xDAj megb\xEDz\xF3\u201D).");
-    input.focus();
-    acOpen(input);
-    return null;
-  }
-  var isWho = (el) => !!(el && el.classList && el.classList.contains("who-input"));
-  document.addEventListener("focusin", (e) => {
-    if (isWho(e.target)) acOpen(e.target);
-  });
-  document.addEventListener("input", (e) => {
-    if (isWho(e.target)) {
-      acOpen(e.target);
-      markUnknown(e.target);
-    }
-  });
-  document.addEventListener("focusout", (e) => {
-    if (isWho(e.target)) {
-      acClose();
-      markUnknown(e.target);
-    }
-  });
-  $("#ac").addEventListener("mousedown", (e) => {
-    e.preventDefault();
-    const i = e.target.closest("[data-i]");
-    if (i) acPick(+i.dataset.i);
-  });
-  window.addEventListener("scroll", (e) => {
-    if (ac.input && e.target !== $("#ac")) acPlace();
-  }, true);
-  window.addEventListener("resize", acPlace);
-  document.addEventListener("keydown", (e) => {
-    if (!ac.input || e.target !== ac.input) return;
-    const k = e.key, n = ac.items.length, v = normName(ac.input.value), ex = exactPerson(v, st.people);
-    if (k === "ArrowDown" || k === "ArrowUp") {
-      e.preventDefault();
-      if (n) {
-        ac.on = (ac.on + (k === "ArrowDown" ? 1 : n - 1)) % n;
-        ac.touched = true;
-        acRender();
-      }
-    } else if (k === "Escape") {
-      if (!$("#ac").hidden) {
-        e.preventDefault();
-        e.stopPropagation();
-        acClose();
-      }
-    } else if (k === "Enter") {
-      if (ex) {
-        ac.input.value = ex.nev;
-        acClose();
-      } else if (n && (v || ac.touched)) {
-        e.preventDefault();
-        acPick(ac.on);
-      }
-    } else if (k === "Tab" && v && !ex && n && !ac.items[ac.on].isNew) acPick(ac.on);
-  }, true);
 
   // src/notes.js
   function addComment(taskId, text, kind) {
@@ -3695,6 +4564,42 @@ A(z) ${mine.length} feladat a(z) \u201E${other.nev}\u201D al\xE1 ker\xFCl.`)) re
     ui.status = b.dataset.s;
     syncSeg();
     renderList();
+  });
+  $("#btnNotif").addEventListener("click", toggleNotif);
+  $("#notifLead").addEventListener("change", (e) => setLead(+e.target.value));
+  $("#btnSum").addEventListener("click", () => setSummaryOpen(!ov.sOpen));
+  $("#sumClose").addEventListener("click", () => setSummaryOpen(false));
+  $("#sumMode").addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (b) setSummaryMode(b.dataset.m);
+  });
+  $("#sumNav").addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (b) shiftSummary(+b.dataset.d);
+  });
+  $("#sumTime").addEventListener("change", (e) => setSummaryOption("sTime", e.target.checked));
+  $("#sumOpenT").addEventListener("change", (e) => setSummaryOption("sTasks", e.target.checked));
+  $("#sumCopy").addEventListener("click", copySummary);
+  $("#sumCsv").addEventListener("click", downloadSummary);
+  $("#btnTpl").addEventListener("click", () => setTemplatesOpen(!ov.tpl));
+  $("#tplClose").addEventListener("click", () => setTemplatesOpen(false));
+  $("#tplNew").addEventListener("click", () => openTemplateForm());
+  $("#tpl").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-tact]");
+    if (!b) return;
+    const row = b.closest(".trow");
+    templateAction(b.dataset.tact, row ? row.dataset.id : "");
+  });
+  $("#tpl").addEventListener("submit", (e) => {
+    e.preventDefault();
+    if (e.target.classList.contains("tpl-form")) saveTemplateForm(e.target);
+  });
+  for (const ev of ["input", "change"]) $("#tpl").addEventListener(ev, (e) => {
+    const f = e.target.closest && e.target.closest(".tpl-form");
+    if (f) syncTemplateForm(f);
+  });
+  $("#tpl").addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && ui.tplEdit && e.target.closest && e.target.closest(".tpl-form") && $("#ac").hidden) templateAction("cancel", "");
   });
   $("#btnPrint").addEventListener("click", () => window.print());
   $("#dashToggle").addEventListener("click", () => {
@@ -3894,6 +4799,9 @@ Biztosan \xFAj megb\xEDz\xF3t veszel fel: \u201E${n}\u201D?`)) return;
         }
         case "del":
           deleteTask(id);
+          break;
+        case "mktpl":
+          templateFromTask(id);
           break;
         case "topark":
           sendToPark(id);
@@ -4105,6 +5013,10 @@ Biztosan \xFAj megb\xEDz\xF3t veszel fel: \u201E${n}\u201D?`)) return;
   // src/app.js
   setInterval(tick, 1e3);
   (async function init() {
+    const ready = () => {
+      st.booted = true;
+      generateDue();
+    };
     $("#ver").textContent = VERSION;
     $("#fDate").value = todayStr();
     loadMirror();
@@ -4115,6 +5027,7 @@ Biztosan \xFAj megb\xEDz\xF3t veszel fel: \u201E${n}\u201D?`)) return;
     if (!window.showDirectoryPicker) {
       st.mode = "unsupported";
       renderStatus();
+      ready();
       return;
     }
     try {
@@ -4125,18 +5038,20 @@ Biztosan \xFAj megb\xEDz\xF3t veszel fel: \u201E${n}\u201D?`)) return;
     if (!st.dir) {
       st.mode = "none";
       renderStatus();
+      ready();
       return;
     }
-    let perm = "prompt";
+    let perm2 = "prompt";
     try {
-      perm = await st.dir.queryPermission({ mode: "readwrite" });
+      perm2 = await st.dir.queryPermission({ mode: "readwrite" });
     } catch {
     }
-    if (perm === "granted") await openFolder();
+    if (perm2 === "granted") await openFolder();
     else {
       st.mode = "needperm";
       renderStatus();
     }
+    ready();
   })();
 })();
 </script>

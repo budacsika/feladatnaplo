@@ -22,7 +22,7 @@ export function viewRow(t, terms, now, wm, cm){
     ${di ? `<span class="chip dl ${di.state}" title="Határidő: ${esc(t.hatarido.replace('T',' '))}">${ICON_CLOCK}${esc(di.label)}</span>` : ''}
     <span class="acts">${done ? '' : working
       ? `<button type="button" class="icon go-b on" data-act="pause" title="Szüneteltetés" aria-label="Szüneteltetés">${ICON_PAUSE}</button>`
-      : `<button type="button" class="icon go-b" data-act="start" title="Munka indítása" aria-label="Munka indítása">${ICON_PLAY}</button>`}${noteBtn(t)}${histBtn(t.id)}<button type="button" class="icon" data-act="edit" title="Szerkesztés" aria-label="Szerkesztés">✎</button></span></li>`;
+      : `<button type="button" class="icon go-b" data-act="start" title="Munka indítása" aria-label="Munka indítása">${ICON_PLAY}</button>`}${noteBtn(t)}<button type="button" class="icon tpl-b" data-act="mktpl" title="Sablon készítése ebből (ismétlődő feladat)" aria-label="Sablon készítése">↻</button>${histBtn(t.id)}<button type="button" class="icon" data-act="edit" title="Szerkesztés" aria-label="Szerkesztés">✎</button></span></li>`;
 }
 
 // kész feladaton: a ráfordított (mért) idő, ha már van adat (fél percnél több)

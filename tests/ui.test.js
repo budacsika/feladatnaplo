@@ -597,7 +597,9 @@ tmw95vmnn709k;2026.11.09;Admin felhasználót létre kell hozni magamnak.;nyitot
   assert.strictEqual(await page.$eval('#tmMode [aria-pressed=true]', e => e.dataset.m), 'm', 'alapnézet: hónap');
   assert.strictEqual(await page.$eval('#tmRange', e => e.textContent), '2026. november', 'a havi nézet a hónapot mutatja');
   assert.strictEqual(await page.$$eval('#tmBody .tm-tile', e => e.length), 4, 'négy mutató');
-  assert.deepStrictEqual((await tmTitles()).slice(0, 3), ['Mennyit dolgoztam naponta?', 'Mikor dolgozom a nap folyamán?', 'Átfutási idő és tényleges ráfordítás'], 'havi nézet: napi sávok, óránkénti eloszlás, átfutási idő');
+  assert((await tmTitles()).includes('Átfutási idő és tényleges ráfordítás'), 'az átfutási kártya továbbra is megvan');
+  assert((await page.$$eval('#tmBody .tm-card', cs => cs.find(c => c.querySelector('h3').textContent.includes('megbízó')).querySelectorAll('rect.m').length)) >= 1, 'a megbízói kártyán van sáv');
+  assert.deepStrictEqual((await tmTitles()).slice(0, 3), ['Mennyit dolgoztam naponta?', 'Mikor dolgozom a nap folyamán?', 'Mennyi időt vitt el egy-egy megbízó?'], 'havi nézet: napi sávok, óránkénti eloszlás, megbízónkénti ráfordítás');
   assert(await page.$$eval('#tmBody rect.tm-bar.m', e => e.length) >= 2, 'a napi és az órás sávok látszanak');
   assert.strictEqual(await page.$eval('#tmBody .tm-tile .v', e => e.textContent), await tmKpi('last'), 'a havi térkép és a Hónap panel ugyanazt a mért időt mutatja');
   await page.hover('#tmBody rect.tm-bar.m'); await sleep(150);
@@ -610,7 +612,7 @@ tmw95vmnn709k;2026.11.09;Admin felhasználót létre kell hozni magamnak.;nyitot
   await page.click('#tmNav [data-d="0"]'); await sleep(100);
   assert.strictEqual(await page.$eval('#tmRange', e => e.textContent), '2026. november', 'a ● az aktuális hónapra ugrik');
   await page.click('#tmTv'); await sleep(100);
-  assert.deepStrictEqual(await page.evaluate(() => [document.querySelectorAll('#tmBody table').length, document.querySelectorAll('#tmBody svg').length]), [3, 0], 'havi táblázat nézet: három táblázat, diagram nélkül');
+  assert.deepStrictEqual(await page.evaluate(() => [document.querySelectorAll('#tmBody table').length, document.querySelectorAll('#tmBody svg').length]), [4, 0], 'havi táblázat nézet: négy táblázat (a megbízói is), diagram nélkül');
   await page.click('#tmTv'); await sleep(100);
   await page.click('#tmMode [data-m="all"]'); await sleep(100);
   assert.strictEqual(await page.$eval('#tmNav', e => e.hidden), true, 'összesített nézetben nincs lapozás');
@@ -623,7 +625,7 @@ tmw95vmnn709k;2026.11.09;Admin felhasználót létre kell hozni magamnak.;nyitot
   assert(await page.$$eval('#tmBody rect.tm-bar.m', e => e.length) >= 2, 'a munkamenetek sávként látszanak');
   assert.strictEqual(await page.$eval('#tmBody .tm-tile .v', e => e.textContent), await tmKpi('first'), 'a heti térkép és a Hét panel ugyanazt a mért időt mutatja');
   await page.click('#tmTv'); await sleep(100);
-  assert.deepStrictEqual(await page.evaluate(() => [document.querySelectorAll('#tmBody table').length, document.querySelectorAll('#tmBody svg').length]), [3, 0], 'heti táblázat nézet');
+  assert.deepStrictEqual(await page.evaluate(() => [document.querySelectorAll('#tmBody table').length, document.querySelectorAll('#tmBody svg').length]), [4, 0], 'heti táblázat nézet');
   await page.click('#tmTv'); await sleep(100);
   await page.click('#tmNav [data-d="1"]'); await sleep(100);
   assert.strictEqual(await page.$eval('#tmRange', e => e.textContent), '11.16. – 11.22.', 'hétlapozás');
@@ -784,6 +786,169 @@ tmw95vmnn709k;2026.11.09;Admin felhasználót létre kell hozni magamnak.;nyitot
   assert.strictEqual(await page.evaluate(() => window.__xss), undefined, 'a szövegbe írt HTML nem hajtódik végre');
   assert.strictEqual(await page.$$eval('#list img, #list task b, #list .task b', e => e.length), 0, 'a szöveg nem alakul elemmé a listában');
   assert.strictEqual(await page.evaluate(() => document.querySelectorAll('#journalBody img, #tmBody img, #today img').length), 0, 'sem a naplóban, sem a Mai sávban, sem a térképen');
+
+  // 21) sablonok: ismétlődő feladatok
+  const tplRows = () => page.$$eval('#tplBody .trow', r => r.map(x => x.textContent));
+  const nTask = txt => page.evaluate(t => [...document.querySelectorAll('#list .task')].filter(r => r.querySelector('.txt') && r.querySelector('.txt').textContent.includes(t)).length, txt);
+  const connect = async () => { if (!(await page.$eval('#pill', e => e.className.includes('ok')))) { await page.click('#btnFolder'); await page.waitForFunction(() => document.querySelector('#pill').className.includes('ok'), { timeout: 4000 }); await sleep(600); } };   // újratöltés után a mock mappa-hivatkozás nem él túl (az IndexedDB nem őrzi az osztálypéldányt): új kiválasztás
+  await connect();                                                           // az előző újratöltések után a (mock) mappa újracsatlakoztatása
+  assert.strictEqual(await page.$eval('#tpl', e => e.hidden), true, 'a Sablonok panel alapból zárt');
+  await page.click('#btnTpl'); assert.strictEqual(await page.$eval('#tpl', e => e.hidden), false);
+  assert((await page.$eval('#tplBody', e => e.textContent)).includes('Még nincs sablon'), 'üres állapot magyarázattal');
+  await page.click('#tplNew'); await page.waitForSelector('#tpl .tpl-form');
+  assert.strictEqual(await page.$eval('#tpl .tpl-form [data-p=w]', e => e.hidden), true, 'havi szabálynál nincs hét-napja mező');
+  assert((await page.$eval('#tpl .tpl-prev', e => e.textContent)).includes('Add meg'), 'szöveg nélkül nincs előnézet');
+  await page.type('#tpl .tpl-form [name=szoveg]', 'Heti riport #riport');
+  await page.select('#tpl .tpl-form [name=szabaly]', 'heti');
+  assert.strictEqual(await page.$eval('#tpl .tpl-form [data-p=w]', e => e.hidden), false, 'heti szabálynál megjelenik a hét napja');
+  assert.strictEqual(await page.$eval('#tpl .tpl-form [data-p=n]', e => e.hidden), true);
+  const prev = await page.$eval('#tpl .tpl-prev', e => e.textContent);
+  assert(prev.includes('hetente hétfőn') && prev.includes('hétfő · nov. 9.') && prev.includes('(ma)'), 'élő előnézet: ' + prev);
+  await page.click('#tpl .tpl-form .primary'); await sleep(1200);
+  assert.strictEqual(await page.$('#tpl .tpl-form'), null, 'mentés után az űrlap bezárul');
+  assert.strictEqual((await tplRows()).length, 1);
+  assert.strictEqual(await nTask('Heti riport'), 1, 'az esedékes feladat azonnal létrejött');
+  let tcsv = await page.evaluate(() => window.__text('sablonok.csv'));
+  assert(/Heti riport #riport;;heti;1;0;16:30;igen;2026-11-09;/.test(tcsv), 'a sablonok.csv-ben: ' + tcsv);
+  csv = await page.evaluate(() => window.__text('feladatnaplo.csv'));
+  assert(/\ns_[^;]+_2026-11-09;2026-11-09;"Heti riport #riport";;2026-11-09T16:30;nyitott;/.test(csv), 'a feladat határidővel a feladatnaplo.csv-ben');
+  assert(await page.$eval('#btnTpl', e => e.textContent) === 'Sablonok (1)');
+  // újratöltés: nem duplázódik; a „most" gomb jelzi, hogy már létezik
+  const files = await page.evaluate(() => Object.fromEntries([...window.__root.children].filter(([, c]) => c.bytes).map(([n]) => [n, window.__text(n)])));   // a mock mappa tartalma átvészeli az újratöltést (valódi mappánál a fájlok maguktól megmaradnak)
+  await page.reload(); await page.waitForSelector('#list .task'); await sleep(500);
+  await page.evaluate(f => { for (const n in f) window.__put(n, f[n]); }, files); await connect();
+  assert.strictEqual(await nTask('Heti riport'), 1, 'újratöltés után sem duplázódik');
+  assert.strictEqual((await tplRows()).length, 1, 'a sablon a fájlból visszajött');
+  await page.click('#tplBody [data-tact=now]'); await sleep(200);
+  assert((await page.$eval('#toast', e => e.textContent)).includes('már létre van hozva'), 'a „most" nem hoz létre másodikat');
+  assert.strictEqual(await nTask('Heti riport'), 1);
+  // előre létrehozás: a 20-ai határidejű feladat 14 nappal előtte jelenik meg
+  await page.click('#tplNew'); await page.waitForSelector('#tpl .tpl-form');
+  await page.type('#tpl .tpl-form [name=szoveg]', 'Hónap közepi jelentés');
+  await page.select('#tpl .tpl-form [name=szabaly]', 'havi_nap');
+  await page.$eval('#tpl .tpl-form [name=pn]', e => { e.value = '20'; e.dispatchEvent(new Event('input', { bubbles: true })); });
+  await page.$eval('#tpl .tpl-form [name=elore]', e => { e.value = '14'; e.dispatchEvent(new Event('input', { bubbles: true })); });
+  await (await page.$('#tpl')).screenshot({ path: path.resolve(OUT, 'shot-tpl-form.png') });
+  await page.click('#tpl .tpl-form .primary'); await sleep(1200);
+  assert.strictEqual(await nTask('Hónap közepi jelentés'), 1, 'az előre létrehozott feladat már most megjelent');
+  csv = await page.evaluate(() => window.__text('feladatnaplo.csv'));
+  assert(/"Hónap közepi jelentés";;2026-11-20T16:30;/.test(csv) && /s_[^;]+_2026-11-20;2026-11-09;/.test(csv), 'napja: ma, határideje: 20. 16:30');
+  // feladatból sablon
+  const srcTxt = await page.evaluate(() => { const r = [...document.querySelectorAll('#list .task:not(.done):not(.editing)')].find(x => x.querySelector('.txt') && x.querySelector('[data-act=mktpl]')); r.querySelector('[data-act=mktpl]').click(); return r.querySelector('.txt').textContent; });
+  await page.waitForSelector('#tpl .tpl-form');
+  assert((await page.$eval('#tpl .tpl-form [name=szoveg]', e => e.value)).startsWith(srcTxt.slice(0, 12)), 'a feladat szövege előtöltve');
+  await page.click('#tpl .tpl-form [data-tact=cancel]'); assert.strictEqual(await page.$('#tpl .tpl-form'), null, 'Mégse bezárja');
+  // szüneteltetés, szerkesztés, törlés
+  await page.click('#tplBody .trow:last-child [data-tact=toggle]'); await sleep(300);
+  assert.strictEqual(await page.$$eval('#tplBody .trow.off', e => e.length), 1, 'szüneteltetett sablon halványítva');
+  assert.strictEqual((await tplRows()).length, 2);
+  await (await page.$('#tpl')).screenshot({ path: path.resolve(OUT, 'shot-tpl.png') });
+  await page.click('#tplBody .trow.off [data-tact=toggle]'); await sleep(200);
+  await page.click('#tplBody .trow [data-tact=edit]'); await page.waitForSelector('#tpl .tpl-form');
+  await page.$eval('#tpl .tpl-form [name=szoveg]', e => { e.value = 'Átnevezett riport'; e.dispatchEvent(new Event('input', { bubbles: true })); });
+  await page.click('#tpl .tpl-form .primary'); await sleep(900);
+  assert((await tplRows()).some(r => r.includes('Átnevezett riport')), 'a szerkesztés mentődött');
+  assert.strictEqual(await nTask('Átnevezett'), 0, 'a már létrehozott feladat nem íródik át');
+  await page.evaluate(() => { document.querySelector('#tplBody .trow [data-tact=del]').click(); }); await sleep(900);
+  assert.strictEqual((await tplRows()).length, 1, 'törlés után 1 sablon');
+  tcsv = await page.evaluate(() => window.__text('sablonok.csv'));
+  assert.strictEqual((tcsv.match(/\r\n/g) || []).length, 2, 'a törölt sablon a fájlból is eltűnt (fejléc + 1 sor)');
+  // külső módosítás (másik gép): új sor a sablonok.csv-ben → fókuszkor megjelenik
+  await page.evaluate(() => { const t = window.__text('sablonok.csv'); window.__put('sablonok.csv', t + 'ext9;Külső sablon;;havi_nap;3;0;;igen;;2026-11-01T08:00:00\r\n'); window.__root.children.get('sablonok.csv').mtime = Date.now() + 5000; window.dispatchEvent(new Event('focus')); });
+  await sleep(1500);
+  assert((await tplRows()).some(r => r.includes('Külső sablon')), 'a másik gépen felvett sablon megjelent');
+  // új nap: a napi sablon másnap létrehozza a maga feladatát
+  await page.click('#tplNew'); await page.waitForSelector('#tpl .tpl-form');
+  await page.type('#tpl .tpl-form [name=szoveg]', 'Napi teendő'); await page.select('#tpl .tpl-form [name=szabaly]', 'napi_munkanap');
+  await page.click('#tpl .tpl-form .primary'); await sleep(1200);
+  assert.strictEqual(await nTask('Napi teendő'), 1, 'hétfőn a napi sablon létrehozza a mait');
+  await page.evaluate(() => { window.__skew = 86400000; }); await sleep(2300);
+  assert.strictEqual(await nTask('Napi teendő'), 2, 'másnap (kedd) a percváltáskor létrejön az új napi feladat');
+  const dly = await page.evaluate(() => window.__text('feladatnaplo.csv'));
+  assert(/s_[^;]+_2026-11-10;2026-11-10;"Napi teendő"/.test(dly), 'a kedd napi feladata kedd dátummal');
+  await page.evaluate(() => { window.__skew = 0; });
+
+  // 22) összefoglaló: szöveg, másolás, CSV
+  await page.evaluate(() => { window.__skew = 0; });
+  assert.strictEqual(await page.$eval('#sum', e => e.hidden), true, 'az Összefoglaló alapból zárt');
+  await page.click('#btnSum'); assert.strictEqual(await page.$eval('#sum', e => e.hidden), false);
+  const sumTxt = () => page.$eval('#sumText', e => e.value);
+  let st1 = await sumTxt();
+  assert(st1.startsWith('Feladatnapló összefoglaló · 2026. november\nElvégzett: '), 'fejléc a hónappal: ' + st1.slice(0, 80));
+  assert(/Elvégzett: \d+ feladat · mért munkaidő: .* · nyitva maradt: \d+/.test(st1), 'összegző sor');
+  assert(st1.includes('Napi teendő') || st1.includes('Heti riport'), 'a nyitott (sablonos) feladatok is felkerülnek');
+  assert(await page.$eval('#sumCount', e => /\d+ kész · \d+ nyitva/.test(e.textContent)), 'darabszám a fejlécben');
+  await page.click('#sumOpenT'); st1 = await sumTxt(); assert(!st1.includes('Nyitva maradt') && !/nyitva maradt: /.test(st1), 'nyitottak nélkül');
+  await page.click('#sumOpenT');
+  await page.click('#sumTime'); const noTime = await sumTxt(); assert(!/ mérve\)/.test(noTime), 'idők nélkül'); await page.click('#sumTime');
+  await page.click('#sumMode button[data-m=w]'); assert((await sumTxt()).startsWith('Feladatnapló összefoglaló · 2026. nov. 9. – nov. 15.'), 'heti időszak: ' + (await sumTxt()).slice(0, 80));
+  await page.click('#sumNav button[data-d="-1"]'); assert((await sumTxt()).includes('nov. 2. – nov. 8.'), 'előző hét');
+  await page.click('#sumNav button[data-d="0"]'); await page.click('#sumMode button[data-m=m]');
+  // másolás (a vágólap-API-t kiváltjuk)
+  await page.evaluate(() => { window.__clip = null; Object.defineProperty(navigator, 'clipboard', { value: { writeText: async t => { window.__clip = t; } }, configurable: true }); });
+  await page.click('#sumCopy'); await sleep(150);
+  assert.strictEqual(await page.evaluate(() => window.__clip), await sumTxt(), 'a vágólapra pontosan az előnézet került');
+  // CSV: a letöltés blobját elkapjuk
+  await page.evaluate(() => { const o = URL.createObjectURL.bind(URL); URL.createObjectURL = b => { window.__blob = b; return o(b); }; HTMLAnchorElement.prototype.click = function () { window.__dlName = this.download; }; });
+  await page.click('#sumCsv'); await sleep(200);
+  const dl = await page.evaluate(async () => ({ name: window.__dlName, text: await window.__blob.text(), bom: Array.from(new Uint8Array(await window.__blob.arrayBuffer()).slice(0, 3)) }));   // a Blob.text() levágja a BOM-ot, ezért a bájtokat külön nézzük
+  assert(/^feladatnaplo_osszefoglalo_2026-11-01_2026-11-30\.csv$/.test(dl.name), 'fájlnév: ' + dl.name);
+  assert.deepStrictEqual(dl.bom, [239, 187, 191], 'UTF-8 BOM az Excel miatt');
+  assert(dl.text.startsWith('statusz;megbizo;datum;lezarva;hatarido;feladat;merd_ido_perc\r\n') && dl.text.includes('"kesz";'), 'CSV fejléc és kész sorok');
+  assert(dl.text.includes('"nyitott";'), 'nyitott sorok is');
+  await page.type('#fText', '=1+1 képletnek látszó'); await page.click('#addForm .primary'); await sleep(300);
+  await page.click('#sumCsv'); await sleep(200);
+  assert((await page.evaluate(async () => window.__blob.text())).includes(`"'=1+1 képletnek látszó"`), 'képletnek látszó szöveg védve');
+  await (await page.$('#sum')).screenshot({ path: path.resolve(OUT, 'shot-sum.png') });
+  await page.click('#sumClose'); assert.strictEqual(await page.$eval('#sum', e => e.hidden), true);
+
+  // 23) határidő-értesítések
+  await page.evaluate(() => {
+    window.__notes = []; window.__toasts = [];
+    class FN { constructor(t, o) { window.__notes.push({ t, o }); this.close = () => {}; } }
+    FN.permission = 'granted'; FN.requestPermission = async () => FN.permission; window.Notification = FN;
+    new MutationObserver(() => window.__toasts.push(document.querySelector('#toast').textContent)).observe(document.querySelector('#toast'), { childList: true, characterData: true, subtree: true });
+  });
+  assert.strictEqual(await page.$eval('#btnNotif', e => e.getAttribute('aria-pressed')), 'false', 'a harang alapból ki van kapcsolva');
+  assert.strictEqual(await page.$eval('#notifLead', e => e.hidden), true, 'kikapcsolva nincs időválasztó');
+  await page.type('#fText', 'Határidős próba'); await page.click('[data-due="+2h"]'); await page.click('#addForm .primary'); await sleep(300);
+  assert.strictEqual(await page.evaluate(() => window.__notes.length), 0, 'kikapcsolt állapotban nem jelez');
+  await page.click('#btnNotif'); await sleep(300);
+  assert.strictEqual(await page.$eval('#btnNotif', e => e.getAttribute('aria-pressed')), 'true'); assert.strictEqual(await page.$eval('#notifLead', e => e.hidden), false, 'bekapcsolva megjelenik az időválasztó');
+  assert(!(await page.evaluate(() => window.__notes.some(n => n.o.body.includes('Határidős próba')))), '60 percnél a 2 órás határidő még nem esedékes (más, már esedékes határidőkről viszont jelezhet)');
+  await page.select('#notifLead', '120'); await sleep(300);
+  const noteList = await page.evaluate(() => window.__notes.map(n => [n.t, n.o.body]));
+  assert(noteList.length >= 1 && noteList.some(n => n[1].includes('Határidős próba') && /múlva \(/.test(n[1])), 'a 120 perces előrejelzésnél jelez a közeledő határidőről: ' + JSON.stringify(noteList));
+  const nNotes0 = await page.evaluate(() => window.__notes.length);
+  await page.evaluate(() => { window.__skew = 61000; }); await sleep(2300);
+  assert.strictEqual(await page.evaluate(() => window.__notes.length), nNotes0, 'ugyanarról nem jelez kétszer (a következő percben sem)');
+  assert.strictEqual(await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('feladatnaplo.notif.sent'))).some(k => k.endsWith('|pre'))), true, 'a jelzett kulcsok a localStorage-ban (több fül között is védenek)');
+  await page.evaluate(() => { window.__skew = 0; });
+  await page.click('#btnNotif'); await sleep(200);
+  assert.strictEqual(await page.$eval('#notifLead', e => e.hidden), true, 'kikapcsolás: az időválasztó eltűnik');
+  // nincs rendszerengedély (pl. fájl:// cím): az oldalon belüli jelzés
+  await page.evaluate(() => { Notification.permission = 'denied'; window.__toasts.length = 0; });
+  await page.$eval('#fDue', e => { const d = new Date(Date.now() + 25 * 60e3), p = n => String(n).padStart(2, '0'); e.value = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; });
+  await page.type('#fText', 'Második határidős'); await page.click('#addForm .primary'); await sleep(300);
+  const nSys = await page.evaluate(() => window.__notes.length);
+  await page.click('#btnNotif'); await sleep(5600);                              // a bekapcsolás üzenete után ~5 mp-cel jön az első ellenőrzés
+  const tt = await page.evaluate(() => window.__toasts.join(' || '));
+  assert(tt.includes('oldalon belül'), 'engedély nélkül elmagyarázza, mit tesz: ' + tt);
+  assert(tt.includes('Második határidős'), 'és az oldalon belül jelez: ' + tt);
+  assert.strictEqual(await page.evaluate(() => window.__notes.length), nSys, 'engedély nélkül nem próbál rendszerértesítést');
+  assert.strictEqual(await page.$eval('#toast button', e => e.textContent), 'Mutasd', 'a jelzésből a feladathoz lehet ugrani');
+  await (await page.$('.hud-right')).screenshot({ path: path.resolve(OUT, 'shot-bell.png') });
+  await page.click('#btnNotif');                                                  // vissza kikapcsolt állapotba
+
+  // 24) keskeny képernyő: az új panelek és a harang nem lógnak ki az oldalból
+  await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2 }); await sleep(300);
+  await page.click('#btnTpl'); if (await page.$eval('#tpl', e => e.hidden)) await page.click('#btnTpl');
+  await page.click('#tplNew'); await page.waitForSelector('#tpl .tpl-form'); await page.click('#btnSum'); await sleep(400);
+  const wide = await page.evaluate(() => { const W = innerWidth + 1, bad = [...document.querySelectorAll('#tpl, #sum, .hud-right, #tplBody, .tpl-form, #sumText')].filter(e => e.getBoundingClientRect().right > W).map(e => e.id || e.className); return { bad, sw: document.documentElement.scrollWidth, iw: innerWidth }; });
+  assert.deepStrictEqual(wide.bad, [], '390px: nincs kilógó elem: ' + JSON.stringify(wide)); assert(wide.sw <= wide.iw + 1, '390px: nincs oldalirányú görgetés: ' + JSON.stringify(wide));
+  await (await page.$('#tpl')).screenshot({ path: path.resolve(OUT, 'shot-tpl-390.png') });
+  await page.click('#tpl .tpl-form [data-tact=cancel]'); await page.click('#sumClose'); await page.click('#btnTpl');
+  await page.setViewport({ width: 1280, height: 1000 });
 
   assert.deepStrictEqual(errors, [], 'nincs JS hiba: ' + errors.join(' | '));
   console.log('UI teszt rendben ✔');

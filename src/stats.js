@@ -40,7 +40,7 @@ export function peopleStats(tasks, people, days, now = Date.now()){
 /**
  * Mért munkaidő az időszakban (days: egymást követő napok). A munkamenetek napokra vágva számítanak (az éjfélen átnyúló is);
  * a Tárolóban lévő vagy törölt feladat munkamenete is számít az időösszegekbe (a ráfordítás megtörtént).
- *   totalMs, per[nap] = ms, tasks[{id,name,ms}], who[{name,ms}],
+ *   totalMs, per[nap] = ms, tasks[{id,name,ms}], who[{name,ms,tasks,done,none}] (megbízónként: mért idő, hány különböző feladaton dolgoztál, ebből hány kész; none = megbízó nélküli),
  *   avgTaskMs / avgN: a KÉSZ (ebben az időszakban lezárt), mért feladatok átlagos tényleges ráfordítása (az összes munkamenetük).
  * Nem keverendő az „átfutási idővel" (letrehozva → lezarva): az periodStats.leadMs, ez itt kizárólag mért munkaidő.
  */
@@ -53,7 +53,7 @@ export function workStats(sessions, tasks, days, now = Date.now(), cap = Infinit
       const ms = Math.min(b, x[1]) - Math.max(a, x[0]); if (ms <= 0) continue;
       per[d] += ms; totalMs += ms;
       const t = byId.get(s.feladat_id), te = task.get(s.feladat_id) || { id: s.feladat_id, name: t ? t.feladat : '(törölt feladat)', ms: 0 }; te.ms += ms; task.set(s.feladat_id, te);
-      const w = t && (t.megbizo || '').trim(), wk = w ? fold(w).replace(/\s+/g, ' ') : '', we = who.get(wk) || { name: w || '(nincs megbízó)', ms: 0 }; we.ms += ms; who.set(wk, we);
+      const w = t && (t.megbizo || '').trim(), wk = w ? fold(w).replace(/\s+/g, ' ') : '', we = who.get(wk) || { name: w || '(nincs megbízó)', ms: 0, none: !w, ids: new Set() }; we.ms += ms; we.ids.add(s.feladat_id); who.set(wk, we);
     }
   }
   const set = new Set(days); let sum = 0, n = 0;
@@ -62,7 +62,8 @@ export function workStats(sessions, tasks, days, now = Date.now(), cap = Infinit
     const ms = workMsOfTask(sessions, t.id, now, cap); if (ms > 0) { sum += ms; n++; }
   }
   const sorted = m => [...m.values()].sort((a, b) => b.ms - a.ms || a.name.localeCompare(b.name, 'hu'));
-  return { totalMs, per, tasks: sorted(task), who: sorted(who), avgTaskMs: n ? sum / n : null, avgN: n };
+  const whoOut = sorted(who).map(w => ({ name: w.name, ms: w.ms, none: w.none, tasks: w.ids.size, done: [...w.ids].filter(id => { const t = byId.get(id); return t && t.statusz === 'kesz'; }).length }));
+  return { totalMs, per, tasks: sorted(task), who: whoOut, avgTaskMs: n ? sum / n : null, avgN: n };
 }
 
 /**
@@ -74,6 +75,7 @@ export function workStats(sessions, tasks, days, now = Date.now(), cap = Infinit
  *   hours[24] – a mért idő a nap óráira (helyi idő) elosztva
  *   lead[{id,name,lead,work,done,reopened,created,end}] – átfutási idő (létrehozás → utolsó lezárás vagy most) és a teljes mért ráfordítás;
  *     két külön mennyiség, nem keverjük
+ *   clients[{name,ms,share,tasks,done,none}] – ráfordítás megbízónként (a mért idő szerint csökkenő; share = az időszak mért idejéből)
  *   findings: mondatok részekre bontva (szöveg vagy { b } félkövér)
  */
 export function timeMapModel(sessions, tasks, hist, days, now = Date.now(), cap = Infinity, detail = true){
@@ -146,5 +148,6 @@ export function timeMapModel(sessions, tasks, hist, days, now = Date.now(), cap 
     const hi = hours.reduce((m, v, i) => v > hours[m] ? i : m, 0);
     findings.push(['A mért munka leggyakrabban ', { b: `${P2(hi)}:00–${P2((hi + 1) % 24)}:00` }, ` között esik (a mért idő ${Math.round(hours[hi] / ww.totalMs * 100)}%-a).`]);
   }
-  return { days: dayList, tiles, bars, hours, lead, findings };
+  const clients = ww.who.map(w => ({ ...w, share: ww.totalMs ? w.ms / ww.totalMs : 0 }));
+  return { days: dayList, tiles, bars, hours, lead, clients, findings };
 }

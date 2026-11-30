@@ -5,17 +5,20 @@ export const VERSION = typeof __VERSION__ === 'string' ? __VERSION__ : 'dev';   
 /* ---------- állapot ---------- */
 export const FILE_NAME = 'feladatnaplo.csv', BACKUP_DIR = 'mentesek', BACKUP_KEEP = 60;
 
-export const DB_NAME = 'feladatnaplo-mytask', STORE = 'kv', LS = 'feladatnaplo.v1', LS_OFF = 'feladatnaplo.v1.offline', LS_DASH = 'feladatnaplo.dash', LS_P = 'feladatnaplo.v1.people', LS_PPL = 'feladatnaplo.ppl', LS_PARK = 'feladatnaplo.park', PEOPLE_FILE = 'megbizok.csv', HIST_FILE = 'tortenet.csv', LS_H = 'feladatnaplo.v1.hist', LS_JRN = 'feladatnaplo.journal', SESS_FILE = 'munkamenetek.csv', LS_S = 'feladatnaplo.v1.sessions', LS_HB = 'feladatnaplo.live.hb', LS_TM = 'feladatnaplo.tmap';
+export const DB_NAME = 'feladatnaplo-mytask', STORE = 'kv', LS = 'feladatnaplo.v1', LS_OFF = 'feladatnaplo.v1.offline', LS_DASH = 'feladatnaplo.dash', LS_P = 'feladatnaplo.v1.people', LS_PPL = 'feladatnaplo.ppl', LS_PARK = 'feladatnaplo.park', PEOPLE_FILE = 'megbizok.csv', HIST_FILE = 'tortenet.csv', LS_H = 'feladatnaplo.v1.hist', LS_JRN = 'feladatnaplo.journal', SESS_FILE = 'munkamenetek.csv', LS_S = 'feladatnaplo.v1.sessions', LS_HB = 'feladatnaplo.live.hb', LS_TM = 'feladatnaplo.tmap', TPL_FILE = 'sablonok.csv', LS_T = 'feladatnaplo.v1.templates', LS_TPL = 'feladatnaplo.tpl', LS_NOTIF = 'feladatnaplo.notif', LS_NSENT = 'feladatnaplo.notif.sent';
 
 export const st = { tasks:[], deleted:new Set(), mode:'none', dir:null, fh:null, lastMod:0,
   dirty:false, saving:false, err:null, savedAt:null, editing:null, dateTouched:false, saveTimer:0, retryTimer:0,
   people:[], deletedP:new Set(), fhP:null, lastModP:0, dirtyP:false,
   hist:[], fhH:null, lastModH:0, dirtyH:false,   // hist: előzmény-események (tortenet.csv)
-  sessions:[], fhS:null, lastModS:0, dirtyS:false, sessBlocked:false };   // sessions: munkamenetek (munkamenetek.csv); sessBlocked: ismeretlen formátumú fájl, nem írjuk felül
+  sessions:[], fhS:null, lastModS:0, dirtyS:false, sessBlocked:false,
+  templates:[], deletedT:new Set(), fhT:null, lastModT:0, dirtyT:false, booted:false };   // templates: ismétlődő feladatok sablonjai (sablonok.csv); booted: az indulás (mappa-megnyitás) lezajlott   // sessions: munkamenetek (munkamenetek.csv); sessBlocked: ismeretlen formátumú fájl, nem írjuk felül
 
-export const ui = { search:'', status:'all', period:'all', dayState:new Map(), groupState:new Map(), histOpen:new Set(), noteOpen:null, noteDraft:'' };   // dayState: nap → kézzel nyitott/zárt; alapból csak a mai nap nyitott
+export const ui = { alertFlag:false, tplEdit:null, tplDraft:null, search:'', status:'all', period:'all', dayState:new Map(), groupState:new Map(), histOpen:new Set(), noteOpen:null, noteDraft:'' };   // dayState: nap → kézzel nyitott/zárt; alapból csak a mai nap nyitott
 
 export const ov = { w:0, m:0, tm: (() => { try { const v = localStorage.getItem(LS_TM); return v === 'w' || v === 'all' ? v : 'm'; } catch { return 'm'; } })(), tmo:0, park: (() => { try { return localStorage.getItem(LS_PARK) !== '0'; } catch { return true; } })(), people: (() => { try { return localStorage.getItem(LS_PPL) === '1'; } catch { return false; } })(), pPeriod:'all', pEdit:null, journal: (() => { try { return localStorage.getItem(LS_JRN) === '1'; } catch { return false; } })(), jDay:'', hidden: (() => { try { return localStorage.getItem(LS_DASH) === '0'; } catch { return false; } })() };
+
+ov.tpl = (() => { try { return localStorage.getItem(LS_TPL) === '1'; } catch { return false; } })();   // Sablonok panel nyitva
 
 export const $ = s => document.querySelector(s);
 

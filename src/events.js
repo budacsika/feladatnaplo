@@ -11,6 +11,9 @@ import { addPerson, removePerson, renamePerson, renderPeople } from './people.js
 import { exactPerson, normName, pkey, reconcilePeople, suggestPeople } from './people-model.js';
 import { setJournal, setJournalDay, shiftJournal } from './journal.js';
 import { addComment } from './notes.js';
+import { setLead, toggleNotif } from './notify.js';
+import { copySummary, downloadSummary, setSummaryMode, setSummaryOpen, setSummaryOption, shiftSummary } from './sumpanel.js';
+import { openTemplateForm, saveTemplateForm, setTemplatesOpen, syncTemplateForm, templateAction, templateFromTask } from './templates.js';
 import { groupKeys } from './util.js';
 import { finishActive, pauseActive, resolveGap, startWorkOn } from './work.js';
 import { flash, render } from './render.js';
@@ -52,6 +55,23 @@ $('#addForm').addEventListener('click', e => {
 $('#q').addEventListener('input', e => { ui.search = e.target.value; renderList(); });
 $('#period').addEventListener('change', e => { ui.period = e.target.value; renderList(); });
 $('#segStatus').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; ui.status = b.dataset.s; syncSeg(); renderList(); });
+$('#btnNotif').addEventListener('click', toggleNotif);
+$('#notifLead').addEventListener('change', e => setLead(+e.target.value));
+$('#btnSum').addEventListener('click', () => setSummaryOpen(!ov.sOpen));
+$('#sumClose').addEventListener('click', () => setSummaryOpen(false));
+$('#sumMode').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setSummaryMode(b.dataset.m); });
+$('#sumNav').addEventListener('click', e => { const b = e.target.closest('button'); if (b) shiftSummary(+b.dataset.d); });
+$('#sumTime').addEventListener('change', e => setSummaryOption('sTime', e.target.checked));
+$('#sumOpenT').addEventListener('change', e => setSummaryOption('sTasks', e.target.checked));
+$('#sumCopy').addEventListener('click', copySummary);
+$('#sumCsv').addEventListener('click', downloadSummary);
+$('#btnTpl').addEventListener('click', () => setTemplatesOpen(!ov.tpl));
+$('#tplClose').addEventListener('click', () => setTemplatesOpen(false));
+$('#tplNew').addEventListener('click', () => openTemplateForm());
+$('#tpl').addEventListener('click', e => { const b = e.target.closest('[data-tact]'); if (!b) return; const row = b.closest('.trow'); templateAction(b.dataset.tact, row ? row.dataset.id : ''); });
+$('#tpl').addEventListener('submit', e => { e.preventDefault(); if (e.target.classList.contains('tpl-form')) saveTemplateForm(e.target); });
+for (const ev of ['input', 'change']) $('#tpl').addEventListener(ev, e => { const f = e.target.closest && e.target.closest('.tpl-form'); if (f) syncTemplateForm(f); });
+$('#tpl').addEventListener('keydown', e => { if (e.key === 'Escape' && ui.tplEdit && e.target.closest && e.target.closest('.tpl-form') && $('#ac').hidden) templateAction('cancel', ''); });
 $('#btnPrint').addEventListener('click', () => window.print());
 $('#dashToggle').addEventListener('click', () => { ov.hidden = !ov.hidden; try { localStorage.setItem(LS_DASH, ov.hidden ? '0' : '1'); } catch {} renderDash(); });
 
@@ -116,6 +136,7 @@ list.addEventListener('click', e => {
     case 'grp': ui.groupState.set(b.dataset.g, b.getAttribute('aria-expanded') !== 'true'); renderList(); break;
     case 'day': { const ds = b.dataset.day; ui.dayState.set(ds, b.getAttribute('aria-expanded') !== 'true'); renderList(); break; }
     case 'del': deleteTask(id); break;
+    case 'mktpl': templateFromTask(id); break;
     case 'topark': sendToPark(id); break;
     case 'pkmove': { const d = new Date(); if (b.dataset.to === 'tom') d.setDate(d.getDate() + 1); moveFromPark(id, dstr(d)); break; }
     case 'pkgo': moveFromPark(id, (li.querySelector('.pk-date') || {}).value); break;

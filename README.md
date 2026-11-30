@@ -39,12 +39,27 @@ Frissítéskor elég a `feladatnaplo.html` fájlt lecserélni, az adatok a CSV-k
 - Külön lista (`megbizok.csv`), elgépelés-védő automatikus kiegészítéssel: ismeretlen név nem rögzíthető véletlenül, a hasonló nevet felajánlja
 - Megbízói panel: kitől hány feladat jött, átnevezés (a feladatok követik), inaktiválás
 
+**Ismétlődő feladatok (Sablonok)**
+- A „Sablonok" gombbal nyíló panelen sablont készíthetsz a rendszeres feladatokhoz (havi riport a számvitelnek, KSH-jelentés, heti ellenőrzés). Egy meglévő feladat sorában a ↻ gombbal is indítható: a szöveg és a megbízó előtöltődik.
+- Ismétlődés: **havi, adott napon** (a 31. a rövidebb hónapok végére csúszik), **havi N. munkanapon**, **havi utolsó munkanapon**, **hetente** egy adott napon, **minden munkanapon**. A munkanap = hétköznap, a törvényes ünnepek (húsvét, pünkösdhétfő, nagypéntek és a fix ünnepek) kihagyásával; az áthelyezett munkanapokat/pihenőnapokat nem ismeri.
+- **Megjelenik (nappal előtte)**: 0–14 nappal az esedékesség előtt létrejön a feladat (a mai dátummal), a határideje viszont az esedékes nap (a megadott idővel, üresen a nap vége). Így a havi 5. munkanapi riport már hetekkel előtte látszik a listán, de a határidő pontos.
+- Létrehozás: induláskor, mappa-megnyitáskor és minden új napon automatikusan. Szabadság után a kis pótlási ablakon belüli (napi: 0, heti: 3, havi: 14 nap) esedékesség még létrejön, a régebbi nem. Az azonosító a sablonból és az esedékes napból képződik, így két gépen / két fülön sem keletkezik dupla, és a törölt feladat nem támad fel.
+- Soronként: ▶ most (a következő esedékesség azonnali létrehozása), ✎ szerkesztés, ⏸ szüneteltetés, ✕ törlés (a már létrehozott feladatok megmaradnak). Szerkesztés közben élő előnézet mutatja a szabály szövegét és a következő esedékességet.
+- A sablonok a `sablonok.csv`-ben vannak (napi mentés is készül róla), több gép között azonosító szerint egyesülnek.
+
+**Összefoglaló (export)**
+- Az „Összefoglaló" gomb panelt nyit: hét vagy hónap (‹ ● › lapozással) szerint megbízónként csoportosítja az **elvégzett** feladatokat a lezárás napjával és a mért idővel, majd a **nyitva maradtakat** (azokat is, amelyek csak később zárultak le). Az „idők" és a „nyitottak" jelölővel kapcsolható.
+- **Másolás**: egyszerű szöveg levélbe, csevegőbe, beszámolóba. **CSV letöltés**: Excel-barát (`;`, UTF-8 BOM) fájl `statusz;megbizo;datum;lezarva;hatarido;feladat;merd_ido_perc` oszlopokkal. A képletnek látszó szöveg (`=`, `+`, `-`, `@` kezdetű) elé védő aposztróf kerül, hogy Excel ne értelmezze képletként; ez csak az exportra érvényes.
+
 **Határidők**
+- Határidő-értesítés: a fejléc 🔔 gombjával kapcsolható be, mellette választható, hány perccel a határidő előtt (15 / 30 / 60 / 120) jelezzen. Jelez a közeledő határidőről, a (legfeljebb 2 órája) lejártról, a csak dátumos határidőről pedig a nap 8:00-tól. Ugyanarról egy határidőről egyszer jelez (a határidő átírása után újra), egyszerre sok jelzés egy értesítésbe vonódik össze.
+- Rendszerértesítést a böngésző csak engedéllyel és nagyjából csak `https` (pl. GitHub Pages) vagy `localhost` címről ad; `fájl://` címről megnyitva a program az oldalon belül jelez (üzenet + 🔔 a lap címében), a lapnak nyitva kell lennie.
 - Kiemelés: lejárt (piros), ≤1 óra (narancs), ≤2 óra (arany); csak dátum esetén a nap végéig érvényes
 - A napi sávban és a böngésző címében is látszik a sürgős feladatok száma
 
 **Napi nézet és statisztika**
 - Felül a napi státusz: gyűrű, számok (kész, nyitott, lejárt, régebbi nyitott, ma lezárva) és a közelgő határidők
+- A munkaidő-térkép „Mennyi időt vitt el egy-egy megbízó?" kártyája megbízónként mutatja a mért időt, a részesedést és a feladatok számát (a táblázat nézetben mind a megbízó látszik)
 - Alul a heti és havi áttekintés (mutatók, oszlopdiagram, naptár-hőtérkép, megbízói és címke-toplisták, lapozás), valamint a megbízói statisztika
 - A napi szekciók összecsukhatók: alapból a mai nap és minden olyan nap nyitva van, amelyikben van még megoldatlan feladat; a csupa kész napok zártak, fejlécükön látszik a kész/összes arány. Az „alapnézet” gomb visszaállítja ezt, a „mind kinyit” mindent kinyit. Keresés, szűrés és nyomtatás közben minden nap látszik
 
@@ -113,6 +128,7 @@ Frissítéskor elég a `feladatnaplo.html` fájlt lecserélni, az adatok a CSV-k
   - a `hatarido` dátum vagy dátum+idő (`2026-11-12T16:00`)
 - `megbizok.csv`: `nev;megjegyzes;aktiv` (`igen` / `nem`)
 - `tortenet.csv`: `id;feladat;idopont;mezo;regi;uj`, egy sor egy esemény (`feladat` = a feladat azonosítója). `mezo`: `letrehozva`, `torolve`, `visszaallitva`, vagy a változott oszlop neve (`statusz`, `hatarido`, `megbizo`, `datum`, `feladat`, `tarolo`); `regi` / `uj` a régi és az új érték. `megjegyzes`: szabad szöveges megjegyzés (`uj` = a szöveg, `regi` = `szunet`, ha szüneteltetéskor íródott). Ne szerkeszd kézzel: a sorok azonosító szerint egyesülnek, az érvénytelen sorokat a program eldobja.
+- `sablonok.csv`: `id;szoveg;megbizo;szabaly;param;elore;ido;aktiv;utolso;modositva`. `szabaly`: `havi_nap`, `havi_munkanap`, `havi_utolso_munkanap`, `heti` (`param` = 1 hétfő … 7 vasárnap), `napi_munkanap`; `elore` = hány nappal korábban jelenik meg; `ido` = a határidő órája (`16:30`, üres: a nap vége); `utolso` = az utolsó feldolgozott esedékesség napja (ne szerkeszd). A sablonból létrejött feladat azonosítója `s_<sablon-azonosító>_<esedékes nap>`.
 - `munkamenetek.csv`: `id;feladat_id;kezdet;veg;idotartam_mp;ok`, egy sor egy munkamenet. A futó munkamenet sorában a `veg`, az `idotartam_mp` és az `ok` üres. `ok`: `szunet`, `valtas`, `kesz`, `tarolo` (a feladat Tárolóba tétele zárta le), `torles` (a feladat törlése zárta le). Az időtartam a valós eltelt időből készül lezáráskor.
   - A `kezdet` és a `veg` helyi, időzóna nélküli időbélyeg (mint a többi fájlban), ezért az óraállítás (nyári/téli idő) a rögzített időtartamot nem torzítja; éjfélen átnyúló munkamenet a statisztikában kettéosztódik a napok között.
   - Hibás vagy hiányzó sor beolvasáskor javítódik / eldobódik (előtte `…_javitas-elott.csv` másolat készül); ismeretlen fejlécű fájlt a program nem ír felül. Ne szerkeszd kézzel futó munka közben.
@@ -130,8 +146,8 @@ src/
   app.js                belépési pont (indítás, óra)
   events.js             eseménykötések
   state.js              közös állapot: st (adatok), ui (szűrők), ov (nézetek)
-  util.js tasks.js csv.js people-model.js stats.js history.js worktime.js     DOM-mentes logika (ezt tesztelik a Node-tesztek)
-  filter.js list.js park.js dash.js journal.js render.js status.js people.js autocomplete.js livedesk.js     megjelenítés
+  util.js tasks.js csv.js people-model.js stats.js history.js worktime.js templates-model.js summary.js notify-model.js     DOM-mentes logika (ezt tesztelik a Node-tesztek)
+  filter.js list.js park.js dash.js journal.js render.js status.js people.js autocomplete.js livedesk.js timemap.js heat.js templates.js sumpanel.js notify.js     megjelenítés
   storage.js            mentés/betöltés: mappa, IndexedDB, mentések, külső változás
   audit.js              változás-észlelés: a mentés előtt az eltérésekből előzmény-események lesznek
   actions.js clock.js   feladatműveletek, óra
@@ -144,13 +160,16 @@ A DOM-mentes modulok (`util`, `tasks`, `csv`, `people-model`, `stats`, `history`
 npm install
 npm run build     # src/ → feladatnaplo.html
 npm run dev       # build + újraépítés mentéskor
-npm test          # build + mindkét teszt
+npm test          # build + a logikai és a böngészős teszt
 npm run test:pure # csak a logika
 npm run test:ui   # csak a böngészős teszt
 ```
 
 - `tests/pure.test.js`: CSV beolvasás/kiírás és migráció, dátum- és időellenőrzés, határidő-állapotok, heti/havi statisztika, rendezés, megbízók (egyezés, javaslat, összefésülés), Tároló, előzmények (változás-észlelés, CSV, egyesítés, leírások, idővonal, napi napló).
 - `tests/worktime.test.js`: a munkamenet-modell (indítás, szünet, váltás, kész, újranyitás, több munkamenet összege, éjfél, nyári/téli időszámítás-váltás, alvás- és óraugrás-észlelés, CSV, hibás/hiányzó/két aktív sor, egyesítés) és a mért idő statisztika, rögzített időzónában és vezérelt órával.
+- `tests/templates.test.js`: a sablonok szabályai (munkanapok és ünnepek, havi N. / utolsó munkanap, heti, napi), az esedékes feladatok generálása (előre-létrehozás, pótlás, duplázás elleni védelem), CSV és összefésülés
+- `tests/summary.test.js`: az összefoglaló modellje, szövege és CSV-je (köztük a képlet-védelem)
+- `tests/notify.test.js`: mikor kell határidő-jelzést adni (szakaszok, kulcsok, karbantartás)
 - `tests/ui.test.js`: headless Chrome memóriabeli mappa-szimulációval. Lefedi a csatlakozást és migrációt, felvitelt, szűrést, szerkesztést, autocomplete-et, megbízói panelt, dashboardot, Tárolót, összecsukható napokat, előzményeket és a napi naplót, a Live Desket (indítás, váltás, szünet, kész, frissítés utáni helyreállás, alvás és óraugrás vezérelt órával, statisztika, munkaidő-térkép, megjegyzések), nyomtatást, telefonos nézetet, külső módosítást, billentyűket. A „ma" fix (2026-11-09), így a teszt bármikor ugyanúgy fut. A képernyőképek a `tests/out` mappába kerülnek.
 - A UI-teszt Chrome-ot keres a szokásos helyeken; ha máshol van, add meg a `CHROME_PATH` környezeti változóval.
 
@@ -160,6 +179,7 @@ Az adatfájlok (`*.csv`, `mentesek/`) a `.gitignore` miatt nem kerülnek verzió
 
 | Verzió | Újdonság |
 |---|---|
+| 2.14.0 | Sablonok (ismétlődő feladatok: havi / heti / napi szabályok, munkanap-számítás, előre-létrehozás, `sablonok.csv`); ráfordítás megbízónként a munkaidő-térképen; Összefoglaló export (szöveg, vágólap, Excel-barát CSV); határidő-értesítések (🔔) |
 | 2.13.1 | Hőtérkép-sáv: a hónapcímke már nem szélesíti az oszlopot, az oszlopközök egyformák |
 | 2.13.0 | A lista hónap › hét › nap csoportokban, összecsukható fejlécekkel; adatgyűjtés hőtérkép-sáv a lista fölött (kattintásra a naphoz ugrik) |
 | 2.12.0 | Megjegyzések: szünetnél opcionális „miért állsz meg, mire vársz", és bármikor a 💬 gombbal; a `tortenet.csv`-ben tárolva, a sorban, a Mai sávban, az előzményekben és a napi naplóban látszik |

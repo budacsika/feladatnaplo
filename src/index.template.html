@@ -23,7 +23,7 @@
       <div><h1>FELADATNAPLÓ</h1><div class="cap">műveleti napló · v<span id="ver"></span></div></div>
     </div>
     <div class="hud-clock"><div class="clock mono" id="clock">--:--:--</div><div class="cap" id="dateLine"></div></div>
-    <div class="hud-right"><span id="alertBadge"></span><button id="pill" class="pill warn" type="button"><i></i><span>Indítás…</span></button></div>
+    <div class="hud-right"><span id="alertBadge"></span><span class="notif"><select id="notifLead" hidden aria-label="Értesítés ennyivel a határidő előtt" title="Ennyivel a határidő előtt jelez"><option value="15">15 p</option><option value="30">30 p</option><option value="60">60 p</option><option value="120">120 p</option></select><button id="btnNotif" class="bell" type="button" aria-pressed="false" title="Határidő-értesítések bekapcsolása">🔔</button></span><button id="pill" class="pill warn" type="button"><i></i><span>Indítás…</span></button></div>
   </header>
 
   <form id="addForm" class="panel cmd" autocomplete="off">
@@ -77,6 +77,8 @@
       <option value="30">Utolsó 30 nap</option>
     </select>
     <button type="button" class="ghost park-b" id="btnPark" title="Nem ütemezett feladatok">Tároló (0)</button>
+    <button type="button" class="ghost" id="btnTpl" aria-pressed="false" title="Ismétlődő feladatok sablonjai">Sablonok (0)</button>
+    <button type="button" class="ghost" id="btnSum" aria-pressed="false" title="Időszaki összefoglaló: mit végeztem megbízónként (másolható, CSV-ként letölthető)">Összefoglaló</button>
     <button type="button" class="ghost" id="btnJournal" aria-pressed="false" title="Egy nap eseményei időrendben">Napló</button>
     <button type="button" class="ghost" id="btnPrint" title="Az aktuális szűrés nyomtatása vagy mentése PDF-ként">Nyomtatás / PDF</button>
   </div>
@@ -87,6 +89,24 @@
   <section id="park" class="panel park" aria-label="Tároló">
     <div class="ph"><span class="cap"><i class="pkd-dot"></i>Tároló · nem ütemezett</span><span class="rng mono" id="parkCount"></span><span class="note">nem számít bele a statisztikába</span><button type="button" class="mini" id="parkToggle">összecsukás</button></div>
     <div id="parkBody"></div>
+  </section>
+
+  <section id="tpl" class="panel tpl" aria-label="Sablonok" hidden>
+    <div class="ph"><span class="cap">Sablonok · ismétlődő feladatok</span><span class="rng mono" id="tplCount"></span><span class="note">a sablonból a határidő előtt magától létrejön a feladat</span>
+      <button type="button" class="mini" id="tplNew">+ Új sablon</button><button type="button" class="mini jclose" id="tplClose">elrejtés</button></div>
+    <div id="tplBody"></div>
+  </section>
+
+  <section id="sum" class="panel sum" aria-label="Összefoglaló" hidden>
+    <div class="ph"><span class="cap">Összefoglaló · mit végeztem</span>
+      <span class="seg pseg" id="sumMode" role="group" aria-label="Időszak"><button type="button" data-m="w">Hét</button><button type="button" data-m="m">Hónap</button></span>
+      <span class="rng mono" id="sumRange"></span>
+      <span class="nav" id="sumNav"><button type="button" class="mini" data-d="-1" title="Előző" aria-label="Előző">‹</button><button type="button" class="mini" data-d="0" title="Aktuális" aria-label="Aktuális">●</button><button type="button" class="mini" data-d="1" title="Következő" aria-label="Következő">›</button></span>
+      <span class="rng mono" id="sumCount"></span>
+      <label class="keep cap"><input type="checkbox" id="sumTime" checked>idők</label>
+      <label class="keep cap"><input type="checkbox" id="sumOpenT" checked>nyitottak</label>
+      <span class="sum-act"><button type="button" class="mini" id="sumCopy">Másolás</button><button type="button" class="mini" id="sumCsv">CSV letöltés</button><button type="button" class="mini jclose" id="sumClose">elrejtés</button></span></div>
+    <textarea id="sumText" readonly rows="10" aria-label="Az összefoglaló szövege" spellcheck="false"></textarea>
   </section>
 
   <section id="journal" class="panel journal" aria-label="Napló" hidden>

@@ -3,9 +3,11 @@ import { logChanges, resetSnap } from './audit.js';
 import { detectDelimiter, parseCSV, rowsToTasks, toCSV } from './csv.js';
 import { histToCSV, mergeHistory, parseHistory } from './history.js';
 import { mergeSessions, parseSessions, sessionsToCSV } from './worktime.js';
+import { mergeTemplatesInto, parseTemplates, templatesToCSV } from './templates-model.js';
+import { generateDue } from './templates.js';
 import { mergePeopleInto, parsePeople, peopleToCSV, reconcilePeople, seedPeople } from './people-model.js';
 import { render } from './render.js';
-import { BACKUP_DIR, BACKUP_KEEP, DB_NAME, FILE_NAME, HIST_FILE, LS, LS_H, LS_OFF, LS_P, LS_S, PEOPLE_FILE, SESS_FILE, STORE, ov, st } from './state.js';
+import { BACKUP_DIR, BACKUP_KEEP, DB_NAME, FILE_NAME, HIST_FILE, LS, LS_H, LS_OFF, LS_P, LS_S, LS_T, PEOPLE_FILE, SESS_FILE, STORE, TPL_FILE, ov, st } from './state.js';
 import { renderStatus, toast } from './status.js';
 import { mergeInto } from './tasks.js';
 import { pad, todayStr } from './util.js';
@@ -21,6 +23,7 @@ export const idbSet = async (k, v) => { const db = await idb(); return new Promi
 export const persistLocal = () => {
   try { localStorage.setItem(LS, toCSV(st.tasks)); localStorage.setItem(LS_P, peopleToCSV(st.people)); } catch {}
   try { localStorage.setItem(LS_H, histToCSV(st.hist)); } catch {}   // külön: ha a napló miatt betelne a tár, a feladatok ettől még mentődnek
+  try { localStorage.setItem(LS_T, templatesToCSV(st.templates)); } catch {}
   try { localStorage.setItem(LS_S, sessionsToCSV(st.sessions)); } catch {}   // a futó munkamenet is: oldalfrissítés / összeomlás után innen áll helyre
 };
 
@@ -30,6 +33,7 @@ export const loadMirror = () => {
     const rp = localStorage.getItem(LS_P); st.people = rp ? parsePeople(rp) : seedPeople(st.tasks);
     reconcilePeople(st.tasks, st.people);
     const rh = localStorage.getItem(LS_H); st.hist = rh ? parseHistory(rh) : [];
+    const rt = localStorage.getItem(LS_T); st.templates = rt ? parseTemplates(rt) : [];
     const rs = localStorage.getItem(LS_S); st.sessions = rs ? parseSessions(rs).sessions : [];
   } catch {}
   resetSnap();
@@ -82,6 +86,7 @@ export async function openFolder(){
     st.fhP = await st.dir.getFileHandle(PEOPLE_FILE, { create:true });
     st.fhH = await st.dir.getFileHandle(HIST_FILE, { create:true });
     st.fhS = await st.dir.getFileHandle(SESS_FILE, { create:true });
+    st.fhT = await st.dir.getFileHandle(TPL_FILE, { create:true });
     const file = await st.fh.getFile();
     st.lastMod = file.lastModified;
     const raw = await decodeFile(file);
@@ -110,6 +115,11 @@ export async function openFolder(){
       if (pS.bad || pS.fixed) await schemaBackup(rawS, 'munkamenetek', 'javitas-elott');   // hibás sor sosem vész el: javítás előtt külön másolat
       mergeSessions(st.sessions, pS.sessions);                              // a munkamenetek is unióval egyesülnek (helyi tükör + lemez)
     }
+    const fileT = await st.fhT.getFile();
+    st.lastModT = fileT.lastModified;
+    const rawT = await decodeFile(fileT);
+    if (rawT.trim()) await dailyBackup(rawT, 'sablonok');
+    mergeTemplatesInto(st.templates, parseTemplates(rawT), st.deletedT);     // a sablonok is unióval egyesülnek (azonosító szerint)
     const off = getOffline();
     if (off) { mergeInto(st.tasks, disk, st.deleted); mergePeopleInto(st.people, diskP || [], st.deletedP); }
     else { st.tasks = disk; st.people = diskP || seedPeople(disk); }
@@ -123,7 +133,8 @@ export async function openFolder(){
     if (needP) st.dirtyP = true;
     if (rawH !== histToCSV(st.hist).slice(1)) st.dirtyH = true;
     if (!st.sessBlocked && rawS !== sessionsToCSV(st.sessions).slice(1)) st.dirtyS = true;
-    if (needT || needP || st.dirtyH || st.dirtyS) await flush(); else st.savedAt = new Date();
+    if ((rawT.trim() || st.templates.length) && rawT !== templatesToCSV(st.templates).slice(1)) st.dirtyT = true;
+    if (needT || needP || st.dirtyH || st.dirtyS || st.dirtyT) await flush(); else st.savedAt = new Date();
     const msg = [];
     if (kind === 'v1' || kind === 'v0') msg.push('A CSV átalakítva az új szerkezetre. Az eredeti a „mentesek” mappában van.');
     if (st.sessBlocked) msg.push('A munkamenetek.csv ismeretlen formátumú, nem írom felül. Az időmérés addig csak a böngészőben tárolódik.');
@@ -131,6 +142,7 @@ export async function openFolder(){
     if (!diskP && st.people.length) msg.push(`Megbízók lista létrehozva a feladatokból: ${st.people.length} név (megbizok.csv).`);
     else if (rec.added.length) msg.push(`${rec.added.length} új megbízó felkerült a listára.`);
     if (msg.length) toast(msg.join(' '));
+    if (st.booted) generateDue();                                           // a sablonokból esedékes feladatok (az induláskor az app.js hívja, miután minden betöltődött)
   } catch (e) { st.mode = 'needperm'; st.err = e; }
   renderStatus();
 }
@@ -152,9 +164,9 @@ export async function reconnect(){
   } catch (e) { st.err = e; renderStatus(); }
 }
 
-export function queueSave(kind){                                              // kind: 'p' = csak a megbízók listája, 's' = csak a munkamenetek, 'h' = csak az előzmények
+export function queueSave(kind){                                              // kind: 'p' = csak a megbízók listája, 's' = csak a munkamenetek, 'h' = csak az előzmények, 't' = csak a sablonok
   logChanges();                                                               // mi változott a feladatokban → előzmény-események
-  if (kind === 'p') st.dirtyP = true; else if (kind === 's') { if (!st.sessBlocked) st.dirtyS = true; } else if (kind === 'h') st.dirtyH = true; else st.dirty = true;
+  if (kind === 'p') st.dirtyP = true; else if (kind === 's') { if (!st.sessBlocked) st.dirtyS = true; } else if (kind === 'h') st.dirtyH = true; else if (kind === 't') st.dirtyT = true; else st.dirty = true;
   persistLocal();
   if (st.mode !== 'folder') setOffline(true);
   renderStatus();
@@ -175,7 +187,7 @@ export async function flush(){
   if (st.mode !== 'folder' || st.saving) { renderStatus(); return; }
   st.saving = true; st.err = null; renderStatus();
   try {
-    while (st.dirty || st.dirtyP || st.dirtyH || st.dirtyS) {
+    while (st.dirty || st.dirtyP || st.dirtyH || st.dirtyS || st.dirtyT) {
       if (st.dirtyP) await flushAux('P', raw => mergePeopleInto(st.people, parsePeople(raw), st.deletedP), () => peopleToCSV(st.people));   // előbb a megbízók,
       if (st.dirtyH) await flushAux('H', raw => mergeHistory(st.hist, parseHistory(raw)), () => histToCSV(st.hist));                         // az előzmények (csak bővülnek),
       if (st.dirtyS) {                                                      // munkamenetek: lezárt sor erősebb a nyitottnál; két nyitott közül a későbbi marad aktív
@@ -184,6 +196,7 @@ export async function flush(){
         announceSessions();                                                 // a többi fül azonnal átveszi (BroadcastChannel; hiánya nem baj, fókuszkor úgyis egyesít)
         if (changed) render();
       }
+      if (st.dirtyT) await flushAux('T', raw => mergeTemplatesInto(st.templates, parseTemplates(raw), st.deletedT), () => templatesToCSV(st.templates));
       if (st.dirty) {
         st.dirty = false;
         const f = await st.fh.getFile();
@@ -199,7 +212,7 @@ export async function flush(){
     }
     st.savedAt = new Date(); setOffline(false);
   } catch (e) {
-    st.dirty = true; st.dirtyP = true; st.dirtyH = true; st.dirtyS = !st.sessBlocked; st.err = e;
+    st.dirty = true; st.dirtyP = true; st.dirtyH = true; st.dirtyS = !st.sessBlocked; st.dirtyT = true; st.err = e;
     if (e && e.name === 'NotAllowedError') st.mode = 'needperm';
     else st.retryTimer = setTimeout(flush, 15000);
   } finally { st.saving = false; renderStatus(); }
@@ -229,7 +242,7 @@ export async function syncSessions(){
 }
 
 export async function checkExternal(){
-  if (st.mode !== 'folder' || st.dirty || st.dirtyP || st.dirtyH || st.dirtyS || st.saving || st.editing || ov.pEdit != null || !st.fh) return;
+  if (st.mode !== 'folder' || st.dirty || st.dirtyP || st.dirtyH || st.dirtyS || st.dirtyT || st.saving || st.editing || ov.pEdit != null || !st.fh) return;
   try {
     let changed = false;
     const f = await st.fh.getFile();
@@ -260,6 +273,14 @@ export async function checkExternal(){
         }
       }
     }
+    if (st.fhT) {
+      const fT = await st.fhT.getFile();
+      if (fT.lastModified !== st.lastModT) {
+        st.lastModT = fT.lastModified;
+        const rawT = await decodeFile(fT);
+        if (mergeTemplatesInto(st.templates, parseTemplates(rawT), st.deletedT)) { changed = true; if (rawT !== templatesToCSV(st.templates).slice(1)) st.dirtyT = true; }
+      }
+    }
     if (!changed) return;
     const rec = reconcilePeople(st.tasks, st.people);
     resetSnap();
@@ -267,6 +288,6 @@ export async function checkExternal(){
     if (rec.renamed) st.dirty = true;
     render(); persistLocal();
     toast('A fájl időközben változott – frissítettem.');
-    if (st.dirty || st.dirtyP || st.dirtyS) { renderStatus(); st.saveTimer = setTimeout(flush, 300); }
+    if (st.dirty || st.dirtyP || st.dirtyS || st.dirtyT) { renderStatus(); st.saveTimer = setTimeout(flush, 300); }
   } catch {}
 }
