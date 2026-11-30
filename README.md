@@ -160,6 +160,7 @@ Az adatfájlok (`*.csv`, `mentesek/`) a `.gitignore` miatt nem kerülnek verzió
 
 | Verzió | Újdonság |
 |---|---|
+| 2.13.1 | Hőtérkép-sáv: a hónapcímke már nem szélesíti az oszlopot, az oszlopközök egyformák |
 | 2.13.0 | A lista hónap › hét › nap csoportokban, összecsukható fejlécekkel; adatgyűjtés hőtérkép-sáv a lista fölött (kattintásra a naphoz ugrik) |
 | 2.12.0 | Megjegyzések: szünetnél opcionális „miért állsz meg, mire vársz", és bármikor a 💬 gombbal; a `tortenet.csv`-ben tárolva, a sorban, a Mai sávban, az előzményekben és a napi naplóban látszik |
 | 2.11.0 | A munkaidő-térkép összesített nézetei: Hónap (lapozható), Hét és Összes; napi mért idő és óránkénti eloszlás |

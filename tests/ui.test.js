@@ -757,6 +757,10 @@ tmw95vmnn709k;2026.11.09;Admin felhasználót létre kell hozni magamnak.;nyitot
   assert(firstDay <= '2026-10-14', 'a hőtérkép a legkorábbi naptól indul: ' + firstDay);
   const hsum = await page.$eval('#heatSum', e => e.textContent);
   assert(hsum.startsWith(firstDay.replace(/-/g, '.') + '. óta') && /\d+ nap · \d+ munkanap · \d+ feladat/.test(hsum), 'összegző sor: ' + hsum);
+  const pitch = await page.$$eval('#heatBody .hm-col', cs => cs.map(c => Math.round(c.getBoundingClientRect().width * 10) / 10));
+  assert(pitch.length >= 2 && pitch.every(w => w === pitch[0]), 'a hőtérkép oszlopai egyforma szélesek (a hónapcímke nem szélesít): ' + pitch);
+  const xs = await page.$$eval('#heatBody .hm-col', cs => cs.map(c => Math.round(c.getBoundingClientRect().left * 10) / 10));
+  assert(new Set(xs.slice(1).map((x, i) => Math.round((x - xs[i]) * 10) / 10)).size === 1, 'az oszlopközök egyformák: ' + xs);
   assert.strictEqual(await page.$$eval('#heatBody .hm-grid .hm-c.td', e => e.length), 1, 'a mai nap jelölt');
   const tip = await page.$eval('#heat [data-day="2026-10-14"]', e => e.title);
   assert(tip.includes('okt. 14.') && tip.includes('1 feladat, mind kész'), 'a négyzet súgója: ' + tip);
