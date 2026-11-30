@@ -1,5 +1,7 @@
 // Sablonok (ismétlődő feladatok): a sablonokból esedékes feladatok létrehozása és a Sablonok panel
 import { resolveWho } from './autocomplete.js';
+import { catOptions } from './categories.js';
+import { colorOf } from './categories-model.js';
 import { render } from './render.js';
 import { $, LS_TPL, esc, ov, st, ui } from './state.js';
 import { toast } from './status.js';
@@ -31,7 +33,7 @@ export function createNow(id){
   const tid = `s_${t.id}_${due}`;
   if (st.tasks.some(x => x.id === tid)) { toast('Ez az esedékesség már létre van hozva.'); return; }
   const now = stamp();
-  st.tasks.push({ id: tid, datum: todayStr(), feladat: t.szoveg, megbizo: t.megbizo || '', hatarido: t.ido ? `${due}T${t.ido}` : due, statusz: 'nyitott', letrehozva: now, modositva: now, lezarva: '', tarolo: '' });
+  st.tasks.push({ id: tid, datum: todayStr(), feladat: t.szoveg, megbizo: t.megbizo || '', kategoria: t.kategoria || '', hatarido: t.ido ? `${due}T${t.ido}` : due, statusz: 'nyitott', letrehozva: now, modositva: now, lezarva: '', tarolo: '' });
   queueSave(); render(); toast(`Létrehozva: ${t.szoveg.slice(0, 60)} (határidő ${due.slice(5).replace('-', '.')}.)`);
 }
 
@@ -54,10 +56,10 @@ export function openTemplateForm(id, draft){
 
 export function templateFromTask(id){
   const t = st.tasks.find(x => x.id === id); if (!t) return;
-  openTemplateForm(null, { szoveg: t.feladat, megbizo: t.megbizo || '', ido: t.hatarido && t.hatarido.length > 10 ? t.hatarido.slice(11, 16) : '16:30' });
+  openTemplateForm(null, { szoveg: t.feladat, megbizo: t.megbizo || '', kategoria: t.kategoria || '', ido: t.hatarido && t.hatarido.length > 10 ? t.hatarido.slice(11, 16) : '16:30' });
 }
 
-const blank = () => ({ id: '', szoveg: '', megbizo: '', szabaly: 'havi_munkanap', param: 5, elore: 0, ido: '16:30', aktiv: 'igen', utolso: '', modositva: '' });
+const blank = () => ({ id: '', szoveg: '', megbizo: '', kategoria: '', szabaly: 'havi_munkanap', param: 5, elore: 0, ido: '16:30', aktiv: 'igen', utolso: '', modositva: '' });
 
 function formHTML(){
   const cur = ui.tplEdit === 'new' ? { ...blank(), ...(ui.tplDraft || {}) } : st.templates.find(x => x.id === ui.tplEdit);
@@ -66,6 +68,7 @@ function formHTML(){
   return `<form class="tpl-form" data-id="${esc(ui.tplEdit === 'new' ? '' : cur.id)}" autocomplete="off">
     <label class="f1"><span class="cap">Feladat szövege</span><input type="text" name="szoveg" required maxlength="300" value="${esc(cur.szoveg)}" placeholder="pl. Havi számviteli riport #riport"></label>
     <label><span class="cap">Megbízó</span><input type="text" name="megbizo" class="who-input" autocomplete="off" value="${esc(cur.megbizo)}" placeholder="kezdd el gépelni a nevét…"></label>
+    <label><span class="cap">Kategória</span><select name="kategoria">${catOptions(cur.kategoria)}</select></label>
     <label><span class="cap">Ismétlődés</span><select name="szabaly">${Object.entries(RULES).map(([k, v]) => `<option value="${k}"${k === cur.szabaly ? ' selected' : ''}>${esc(v.name)}</option>`).join('')}</select></label>
     <label class="tpl-p" data-p="n"><span class="cap">${cur.szabaly === 'havi_nap' ? 'A hónap hányadik napja' : 'Hányadik munkanap'}</span><input type="number" name="pn" min="1" max="${cur.szabaly === 'havi_nap' ? 31 : 23}" value="${pn}"></label>
     <label class="tpl-p" data-p="w"><span class="cap">A hét napja</span><select name="pw">${WD.map((n, i) => `<option value="${i + 1}"${cur.szabaly === 'heti' && +cur.param === i + 1 ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
@@ -80,7 +83,7 @@ function formHTML(){
 function readForm(f){
   const fd = new FormData(f), szabaly = String(fd.get('szabaly'));
   const old = st.templates.find(x => x.id === f.dataset.id);
-  return normTemplate({ id: f.dataset.id || '', szoveg: fd.get('szoveg'), megbizo: fd.get('megbizo'), szabaly, param: szabaly === 'heti' ? fd.get('pw') : fd.get('pn'), elore: fd.get('elore'), ido: fd.get('ido'),
+  return normTemplate({ id: f.dataset.id || '', szoveg: fd.get('szoveg'), megbizo: fd.get('megbizo'), kategoria: fd.get('kategoria'), szabaly, param: szabaly === 'heti' ? fd.get('pw') : fd.get('pn'), elore: fd.get('elore'), ido: fd.get('ido'),
     aktiv: old ? old.aktiv : 'igen', utolso: old ? old.utolso : '', modositva: old ? old.modositva : '' });
 }
 
@@ -133,7 +136,7 @@ export function renderTemplates(force){
   $('#tplCount').textContent = st.templates.length ? `${st.templates.filter(t => t.aktiv !== 'nem').length} aktív / ${st.templates.length}` : '';
   const row = t => {
     const nx = t.aktiv === 'nem' ? '' : nextDue(t, today), off = t.aktiv === 'nem';
-    return `<div class="trow${off ? ' off' : ''}" data-id="${esc(t.id)}"><div class="tmain"><b>${esc(t.szoveg)}</b>${t.megbizo ? `<small>${esc(t.megbizo)}</small>` : ''}${off ? '<small>szünetel</small>' : ''}<span class="dim">${esc(describeRule(t))}</span></div>
+    return `<div class="trow${off ? ' off' : ''}" data-id="${esc(t.id)}"><div class="tmain"><b>${esc(t.szoveg)}</b>${t.megbizo ? `<small>${esc(t.megbizo)}</small>` : ''}${t.kategoria ? `<small class="tcat" style="--cc:${esc(colorOf(t.kategoria, st.cats))}">${esc(t.kategoria)}</small>` : ''}${off ? '<small>szünetel</small>' : ''}<span class="dim">${esc(describeRule(t))}</span></div>
       <span class="mono tnext" title="Következő esedékesség">${off ? '—' : nx ? esc(dayLabel(nx)) : 'nincs 1 éven belül'}</span>
       <span class="tact"><button type="button" class="mini" data-tact="now" title="A következő esedékesség létrehozása most" aria-label="Létrehozás most">▶ most</button><button type="button" class="mini" data-tact="edit" title="Szerkesztés" aria-label="Szerkesztés">✎</button><button type="button" class="mini" data-tact="toggle" title="${off ? 'Újra aktív' : 'Szüneteltetés'}" aria-label="${off ? 'Újra aktív' : 'Szüneteltetés'}">${off ? '▷' : '⏸'}</button><button type="button" class="mini" data-tact="del" title="Törlés" aria-label="Törlés">✕</button></span></div>`;
   };

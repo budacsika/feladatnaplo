@@ -12,11 +12,16 @@ export const st = { tasks:[], deleted:new Set(), mode:'none', dir:null, fh:null,
   people:[], deletedP:new Set(), fhP:null, lastModP:0, dirtyP:false,
   hist:[], fhH:null, lastModH:0, dirtyH:false,   // hist: előzmény-események (tortenet.csv)
   sessions:[], fhS:null, lastModS:0, dirtyS:false, sessBlocked:false,
-  templates:[], deletedT:new Set(), fhT:null, lastModT:0, dirtyT:false, booted:false };   // templates: ismétlődő feladatok sablonjai (sablonok.csv); booted: az indulás (mappa-megnyitás) lezajlott   // sessions: munkamenetek (munkamenetek.csv); sessBlocked: ismeretlen formátumú fájl, nem írjuk felül
+  templates:[], deletedT:new Set(), fhT:null, lastModT:0, dirtyT:false, booted:false,
+  cats:[], deletedC:new Set(), fhC:null, lastModC:0, dirtyC:false };   // cats: feladat-kategóriák (kategoriak.csv)   // templates: ismétlődő feladatok sablonjai (sablonok.csv); booted: az indulás (mappa-megnyitás) lezajlott   // sessions: munkamenetek (munkamenetek.csv); sessBlocked: ismeretlen formátumú fájl, nem írjuk felül
 
-export const ui = { jTask:'', alertFlag:false, tplEdit:null, tplDraft:null, search:'', status:'all', period:'all', dayState:new Map(), groupState:new Map(), histOpen:new Set(), noteOpen:null, noteDraft:'' };   // dayState: nap → kézzel nyitott/zárt; alapból csak a mai nap nyitott
+export const ui = { cat:'all', catMenu:null, newCat:'', jTask:'', alertFlag:false, tplEdit:null, tplDraft:null, search:'', status:'all', period:'all', dayState:new Map(), groupState:new Map(), histOpen:new Set(), noteOpen:null, noteDraft:'' };   // dayState: nap → kézzel nyitott/zárt; alapból csak a mai nap nyitott
 
 export const ov = { w:0, m:0, tm: (() => { try { const v = localStorage.getItem(LS_TM); return v === 'w' || v === 'all' ? v : 'm'; } catch { return 'm'; } })(), tmo:0, park: (() => { try { return localStorage.getItem(LS_PARK) !== '0'; } catch { return true; } })(), people: (() => { try { return localStorage.getItem(LS_PPL) === '1'; } catch { return false; } })(), pPeriod:'all', pEdit:null, journal: (() => { try { return localStorage.getItem(LS_JRN) === '1'; } catch { return false; } })(), jDay:'', hidden: (() => { try { return localStorage.getItem(LS_DASH) === '0'; } catch { return false; } })() };
+
+export const CAT_FILE = 'kategoriak.csv', LS_C = 'feladatnaplo.v1.cats', LS_CATP = 'feladatnaplo.catp';
+
+ov.cat = (() => { try { return localStorage.getItem(LS_CATP) === '1'; } catch { return false; } })();   // Kategóriák panel nyitva
 
 ov.tpl = (() => { try { return localStorage.getItem(LS_TPL) === '1'; } catch { return false; } })();   // Sablonok panel nyitva
 

@@ -35,6 +35,14 @@ Frissítéskor elég a `feladatnaplo.html` fájlt lecserélni, az adatok a CSV-k
 - Alapból nyitva: a jelenlegi hét és minden hónap/hét/nap, amelyikben megoldatlan feladat van; a csupa kész, régebbi csoportok zárva. Keresés/szűrés közben minden találat látszik; a „Mind kinyit" és az „Alapnézet" gombok a csoportokra is hatnak; nyomtatásban minden kinyílik
 - **Adatgyűjtés hőtérkép-sáv** a lista fölött: egy négyzet egy nap (oszlop egy hét, hétfőtől vasárnapig), színe a napi feladatok számát mutatja, arany pont = van nyitott feladat, arany keret = ma. Az összegző sor: mióta, hány nap, hány munkanap, hány feladat. A négyzetre kattintva a lista az adott naphoz ugrik (kinyitja a hetét és a hónapját is)
 
+**Kategóriák**
+- Minden feladat besorolható egy kategóriába: alapból *Hibakeresés*, *Új fejlesztés*, *Rendszeres*; saját kategória bármikor felvehető. Minden kategóriának saját színe van, a feladat sorában színes címkeként látszik.
+- Új feladatnál az űrlap „Kategória” sorában egy kattintással kijelölhető (újabb kattintás törli; a „megtart” pipa a kategóriát is megtartja). Meglévő feladatnál a soron lévő címkére (kategória nélkül: halvány „+ kategória”) kattintva nyílik a választó, ahonnan új kategória is felvehető; a szerkesztő sorban és a sablon-űrlapon is van választó.
+- Visszamenőleges besoroláshoz: a „Minden kategória” szűrő „Kategória nélkül (n)” értéke csak a besorolatlan feladatokat mutatja, és besoroláskor a sor kikerül a listából.
+- A „Kategóriák” panelen átnevezhető (a feladatok és sablonok követik), átszínezhető (8 színből), elrejthető (az új besoroláshoz nem kínálja fel, a meglévők megmaradnak) és – ha nincs használatban – törölhető.
+- A sablonból generált feladat örökli a sablon kategóriáját.
+- Munkaidő-térkép: „Mennyi időt vitt el egy-egy kategória?” kártya (és táblázat), a kategória színével; a „Mit látunk” rész jelzi, ha a mért idő jelentős része még kategória nélküli.
+
 **Megbízók**
 - Külön lista (`megbizok.csv`), elgépelés-védő automatikus kiegészítéssel: ismeretlen név nem rögzíthető véletlenül, a hasonló nevet felajánlja
 - Megbízói panel: kitől hány feladat jött, átnevezés (a feladatok követik), inaktiválás
@@ -125,12 +133,13 @@ Frissítéskor elég a `feladatnaplo.html` fájlt lecserélni, az adatok a CSV-k
 
 ## CSV formátum
 
-- `feladatnaplo.csv`: `id;datum;feladat;megbizo;hatarido;statusz;letrehozva;modositva;lezarva;tarolo`
+- `feladatnaplo.csv`: `id;datum;feladat;megbizo;hatarido;statusz;letrehozva;modositva;lezarva;tarolo;kategoria`
   - `statusz`: `nyitott` vagy `kesz`; `tarolo`: `igen`, ha a feladat a Tárolóban van (üres egyébként)
   - a `hatarido` dátum vagy dátum+idő (`2026-11-12T16:00`)
+- `kategoriak.csv`: `nev;szin;aktiv`. `szin`: `#rrggbb`; `aktiv`: `igen` / `nem` (elrejtett). A feladatok és sablonok `kategoria` oszlopa a kategória nevét tartalmazza (kis- és nagybetű, ékezet nélkül egyezik; a lista írásmódjára igazodik, a hiányzó név felkerül a listára). A kategóriaváltozás nem kerül a `tortenet.csv`-be.
 - `megbizok.csv`: `nev;megjegyzes;aktiv` (`igen` / `nem`)
 - `tortenet.csv`: `id;feladat;idopont;mezo;regi;uj`, egy sor egy esemény (`feladat` = a feladat azonosítója). `mezo`: `letrehozva`, `torolve`, `visszaallitva`, vagy a változott oszlop neve (`statusz`, `hatarido`, `megbizo`, `datum`, `feladat`, `tarolo`); `regi` / `uj` a régi és az új érték. `megjegyzes`: szabad szöveges megjegyzés (`uj` = a szöveg, `regi` = `szunet`, ha szüneteltetéskor íródott). Ne szerkeszd kézzel: a sorok azonosító szerint egyesülnek, az érvénytelen sorokat a program eldobja.
-- `sablonok.csv`: `id;szoveg;megbizo;szabaly;param;elore;ido;aktiv;utolso;modositva`. `szabaly`: `havi_nap`, `havi_munkanap`, `havi_utolso_munkanap`, `heti` (`param` = 1 hétfő … 7 vasárnap), `napi_munkanap`; `elore` = hány nappal korábban jelenik meg; `ido` = a határidő órája (`16:30`, üres: a nap vége); `utolso` = az utolsó feldolgozott esedékesség napja (ne szerkeszd). A sablonból létrejött feladat azonosítója `s_<sablon-azonosító>_<esedékes nap>`.
+- `sablonok.csv`: `id;szoveg;megbizo;szabaly;param;elore;ido;aktiv;utolso;modositva;kategoria`. `szabaly`: `havi_nap`, `havi_munkanap`, `havi_utolso_munkanap`, `heti` (`param` = 1 hétfő … 7 vasárnap), `napi_munkanap`; `elore` = hány nappal korábban jelenik meg; `ido` = a határidő órája (`16:30`, üres: a nap vége); `utolso` = az utolsó feldolgozott esedékesség napja (ne szerkeszd). A sablonból létrejött feladat azonosítója `s_<sablon-azonosító>_<esedékes nap>`.
 - `munkamenetek.csv`: `id;feladat_id;kezdet;veg;idotartam_mp;ok`, egy sor egy munkamenet. A futó munkamenet sorában a `veg`, az `idotartam_mp` és az `ok` üres. `ok`: `szunet`, `valtas`, `kesz`, `tarolo` (a feladat Tárolóba tétele zárta le), `torles` (a feladat törlése zárta le). Az időtartam a valós eltelt időből készül lezáráskor.
   - A `kezdet` és a `veg` helyi, időzóna nélküli időbélyeg (mint a többi fájlban), ezért az óraállítás (nyári/téli idő) a rögzített időtartamot nem torzítja; éjfélen átnyúló munkamenet a statisztikában kettéosztódik a napok között.
   - Hibás vagy hiányzó sor beolvasáskor javítódik / eldobódik (előtte `…_javitas-elott.csv` másolat készül); ismeretlen fejlécű fájlt a program nem ír felül. Ne szerkeszd kézzel futó munka közben.
@@ -172,6 +181,7 @@ npm run test:ui   # csak a böngészős teszt
 - `tests/templates.test.js`: a sablonok szabályai (munkanapok és ünnepek, havi N. / utolsó munkanap, heti, napi), az esedékes feladatok generálása (előre-létrehozás, pótlás, duplázás elleni védelem), CSV és összefésülés
 - `tests/summary.test.js`: az összefoglaló modellje, szövege és CSV-je (köztük a képlet-védelem)
 - `tests/notify.test.js`: mikor kell határidő-jelzést adni (szakaszok, kulcsok, karbantartás)
+- `tests/categories.test.js`: kategóriák (lista, CSV, szín, egyeztetés, egyesítés), a `kategoria` oszlop a feladat- és sablon-CSV-ben, öröklés a sablonból
 - `tests/ui.test.js`: headless Chrome memóriabeli mappa-szimulációval. Lefedi a csatlakozást és migrációt, felvitelt, szűrést, szerkesztést, autocomplete-et, megbízói panelt, dashboardot, Tárolót, összecsukható napokat, előzményeket és a napi naplót, a Live Desket (indítás, váltás, szünet, kész, frissítés utáni helyreállás, alvás és óraugrás vezérelt órával, statisztika, munkaidő-térkép, megjegyzések), nyomtatást, telefonos nézetet, külső módosítást, billentyűket. A „ma" fix (2026-11-09), így a teszt bármikor ugyanúgy fut. A képernyőképek a `tests/out` mappába kerülnek.
 - A UI-teszt Chrome-ot keres a szokásos helyeken; ha máshol van, add meg a `CHROME_PATH` környezeti változóval.
 
@@ -181,6 +191,7 @@ Az adatfájlok (`*.csv`, `mentesek/`) a `.gitignore` miatt nem kerülnek verzió
 
 | Verzió | Újdonság |
 |---|---|
+| 2.16.0 | Kategóriák: hibakeresés / új fejlesztés / rendszeres + saját, színes címke a soron, gyors besorolás, szűrő (kategória nélkül is), Kategóriák panel, kategória a sablonokon, ráfordítás kategóriánként a munkaidő-térképen; új fájl: `kategoriak.csv`, új `kategoria` oszlop |
 | 2.15.1 | Napló: a feladatonkénti összképben a feladat összes jegyzete látszik (a más napiak halványan, dátummal); a kiválasztott feladat napváltáskor és lezárva is választható marad |
 | 2.15.0 | Napló: jegyzet felvétele a feladathoz időbélyeggel (utólagos időponttal is), feladatonkénti napi összkép mért idővel és jegyzetekkel |
 | 2.14.0 | Sablonok (ismétlődő feladatok: havi / heti / napi szabályok, munkanap-számítás, előre-létrehozás, `sablonok.csv`); ráfordítás megbízónként a munkaidő-térképen; Összefoglaló export (szöveg, vágólap, Excel-barát CSV); határidő-értesítések (🔔) |

@@ -45,8 +45,8 @@ assert.strictEqual(describeRule(T({ szabaly: 'heti', param: 5, ido: '' })), 'het
 
 // CSV kör: pontosvessző, idézőjel; hibás sorok kimaradnak
 const list = [T({ szoveg: 'KSH; "havi" jelentés', param: 3 }), T({ id: 'b2', szabaly: 'heti', param: 2, aktiv: 'nem', utolso: '2026-11-24', modositva: '2026-11-20T10:00:00' })];
-const csv = templatesToCSV(list); assert(csv.startsWith('﻿id;szoveg;megbizo;szabaly;param;elore;ido;aktiv;utolso;modositva\r\n'));
-assert.deepStrictEqual(parseTemplates(csv), list.map(t => ({ ...t })), 'oda-vissza azonos');
+const csv = templatesToCSV(list); assert(csv.startsWith('﻿id;szoveg;megbizo;szabaly;param;elore;ido;aktiv;utolso;modositva;kategoria\r\n'));
+assert.deepStrictEqual(parseTemplates(csv), list.map(t => ({ kategoria: '', ...t })), 'oda-vissza azonos');
 assert.strictEqual(parseTemplates(csv + 'x9;;;havi_nap;99;0;;igen;;\r\nx8;Jó;;ismeretlen;1;0;;igen;;\r\nx7;Idő;;napi_munkanap;;0;25:99;igen;;\r\n').length, 3, 'hibás sorok kimaradnak, a rossz idő üres lesz');
 assert.strictEqual(parseTemplates(csv + 'x7;Idő;;napi_munkanap;;0;25:99;igen;;\r\n')[2].ido, '');
 assert.deepStrictEqual(parseTemplates(''), []);

@@ -9,6 +9,7 @@ import { renderList, revealDay } from './list.js';
 import { moveFromPark, sendToPark, setPark, setParkOpen } from './park.js';
 import { addPerson, removePerson, renamePerson, renderPeople } from './people.js';
 import { exactPerson, normName, pkey, reconcilePeople, suggestPeople } from './people-model.js';
+import { openCatMenu, panelChange, panelClick, panelSubmit, pickClick, setCatPanel } from './categories.js';
 import { addJournalNote, setJournal, setJournalDay, shiftJournal } from './journal.js';
 import { addComment } from './notes.js';
 import { setLead, toggleNotif } from './notify.js';
@@ -30,16 +31,22 @@ $('#addForm').addEventListener('submit', e => {
   const who = resolveWho($('#fWho')); if (who === null) return;
   const now = stamp();
   const park = $('#fPark').checked;
-  const t = { id:newId(), datum: park ? todayStr() : (normDate($('#fDate').value) || todayStr()), feladat:text, megbizo: who,
+  const t = { id:newId(), datum: park ? todayStr() : (normDate($('#fDate').value) || todayStr()), feladat:text, megbizo: who, kategoria: ui.newCat || '',
               hatarido: park ? '' : normDeadline($('#fDue').value), statusz:'nyitott', letrehozva:now, modositva:now, lezarva:'', tarolo: park ? 'igen' : '' };
   st.tasks.push(t);
   if (park) { if (queryTerms().length && !matchesText(t, queryTerms())) { ui.search = ''; $('#q').value = ''; } ov.park = true; try { localStorage.setItem(LS_PARK, '1'); } catch {} }
   else if (!matches(t, queryTerms())) resetFilters();
-  $('#fText').value = ''; if (!park) $('#fDue').value = ''; if (!$('#fKeep').checked) { $('#fWho').value = ''; markUnknown($('#fWho')); }
+  $('#fText').value = ''; if (!park) $('#fDue').value = ''; if (!$('#fKeep').checked) { $('#fWho').value = ''; markUnknown($('#fWho')); ui.newCat = ''; }
   if (park) { setPark(false); toast('A Tárolóba került: nem számít a statisztikába.'); }
   queueSave(); render(); flash(t.id, park); $('#fText').focus();
 });
 $('#fPark').addEventListener('change', e => setPark(e.target.checked));
+$('#catPick').addEventListener('click', e => { const b = e.target.closest('[data-catpick]'); if (b) pickClick(b); });
+$('#catFilter').addEventListener('change', e => { ui.cat = e.target.value; renderList(); });
+$('#btnCat').addEventListener('click', () => setCatPanel(!ov.cat));
+$('#catpClose').addEventListener('click', () => setCatPanel(false));
+$('#catpBody').addEventListener('click', panelClick); $('#catpBody').addEventListener('change', panelChange); $('#catpBody').addEventListener('submit', panelSubmit);
+$('#catpBody').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset.ca === 'name') e.target.blur(); });
 $('#fDate').addEventListener('change', () => { st.dateTouched = $('#fDate').value !== todayStr(); });
 $('#addForm').addEventListener('click', e => {
   const q = e.target.closest('[data-qtag]');
@@ -137,6 +144,7 @@ list.addEventListener('click', e => {
     case 'day': { const ds = b.dataset.day; ui.dayState.set(ds, b.getAttribute('aria-expanded') !== 'true'); renderList(); break; }
     case 'del': deleteTask(id); break;
     case 'mktpl': templateFromTask(id); break;
+    case 'cat': openCatMenu(b, { id }); break;
     case 'topark': sendToPark(id); break;
     case 'pkmove': { const d = new Date(); if (b.dataset.to === 'tom') d.setDate(d.getDate() + 1); moveFromPark(id, dstr(d)); break; }
     case 'pkgo': moveFromPark(id, (li.querySelector('.pk-date') || {}).value); break;
@@ -159,7 +167,7 @@ list.addEventListener('submit', e => {
   if (!text) { toast('A feladat szövege nem lehet üres.'); return; }
   const who = resolveWho(f.querySelector('[name=megbizo]')); if (who === null) return;
   st.editing = null;
-  updateTask(id, { feladat:text, megbizo: who, hatarido: normDeadline(fd.get('hatarido')),
+  updateTask(id, { feladat:text, megbizo: who, kategoria: String(fd.get('kategoria') || ''), hatarido: normDeadline(fd.get('hatarido')),
                    datum: normDate(fd.get('datum')) || t.datum });
 });
 list.addEventListener('keydown', e => {

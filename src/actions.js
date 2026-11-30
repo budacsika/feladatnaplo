@@ -35,8 +35,8 @@ export function deleteTask(id){
 }
 
 export function resetFilters(){
-  ui.search = ''; ui.status = 'all'; ui.period = 'all';
-  $('#q').value = ''; $('#period').value = 'all'; syncSeg();
+  ui.search = ''; ui.status = 'all'; ui.period = 'all'; ui.cat = 'all';
+  $('#q').value = ''; $('#period').value = 'all'; $('#catFilter').value = 'all'; syncSeg();
 }
 
 export const syncSeg = () => document.querySelectorAll('#segStatus button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.s === ui.status)));

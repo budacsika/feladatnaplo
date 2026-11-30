@@ -41,11 +41,12 @@ export function peopleStats(tasks, people, days, now = Date.now()){
  * Mért munkaidő az időszakban (days: egymást követő napok). A munkamenetek napokra vágva számítanak (az éjfélen átnyúló is);
  * a Tárolóban lévő vagy törölt feladat munkamenete is számít az időösszegekbe (a ráfordítás megtörtént).
  *   totalMs, per[nap] = ms, tasks[{id,name,ms}], who[{name,ms,tasks,done,none}] (megbízónként: mért idő, hány különböző feladaton dolgoztál, ebből hány kész; none = megbízó nélküli),
+ *   cats[{name,ms,tasks,done,none}] (ugyanez kategóriánként; none = kategória nélküli),
  *   avgTaskMs / avgN: a KÉSZ (ebben az időszakban lezárt), mért feladatok átlagos tényleges ráfordítása (az összes munkamenetük).
  * Nem keverendő az „átfutási idővel" (letrehozva → lezarva): az periodStats.leadMs, ez itt kizárólag mért munkaidő.
  */
 export function workStats(sessions, tasks, days, now = Date.now(), cap = Infinity){
-  const byId = new Map(tasks.map(t => [t.id, t])), per = {}, task = new Map(), who = new Map(); let totalMs = 0;
+  const byId = new Map(tasks.map(t => [t.id, t])), per = {}, task = new Map(), who = new Map(), cat = new Map(); let totalMs = 0;
   for (const d of days) {
     const [a, b] = dayBounds(d); per[d] = 0;
     for (const s of sessions) {
@@ -54,6 +55,7 @@ export function workStats(sessions, tasks, days, now = Date.now(), cap = Infinit
       per[d] += ms; totalMs += ms;
       const t = byId.get(s.feladat_id), te = task.get(s.feladat_id) || { id: s.feladat_id, name: t ? t.feladat : '(törölt feladat)', ms: 0 }; te.ms += ms; task.set(s.feladat_id, te);
       const w = t && (t.megbizo || '').trim(), wk = w ? fold(w).replace(/\s+/g, ' ') : '', we = who.get(wk) || { name: w || '(nincs megbízó)', ms: 0, none: !w, ids: new Set() }; we.ms += ms; we.ids.add(s.feladat_id); who.set(wk, we);
+      const c = t && String(t.kategoria || '').trim(), ck = c ? fold(c).replace(/\s+/g, ' ') : '', ce = cat.get(ck) || { name: c || '(nincs kategória)', ms: 0, none: !c, ids: new Set() }; ce.ms += ms; ce.ids.add(s.feladat_id); cat.set(ck, ce);
     }
   }
   const set = new Set(days); let sum = 0, n = 0;
@@ -63,7 +65,9 @@ export function workStats(sessions, tasks, days, now = Date.now(), cap = Infinit
   }
   const sorted = m => [...m.values()].sort((a, b) => b.ms - a.ms || a.name.localeCompare(b.name, 'hu'));
   const whoOut = sorted(who).map(w => ({ name: w.name, ms: w.ms, none: w.none, tasks: w.ids.size, done: [...w.ids].filter(id => { const t = byId.get(id); return t && t.statusz === 'kesz'; }).length }));
-  return { totalMs, per, tasks: sorted(task), who: whoOut, avgTaskMs: n ? sum / n : null, avgN: n };
+  const doneN = ids => [...ids].filter(id => { const t = byId.get(id); return t && t.statusz === 'kesz'; }).length;
+  const catsOut = sorted(cat).map(c => ({ name: c.name, ms: c.ms, none: c.none, tasks: c.ids.size, done: doneN(c.ids) }));
+  return { totalMs, per, tasks: sorted(task), who: whoOut, cats: catsOut, avgTaskMs: n ? sum / n : null, avgN: n };
 }
 
 /**
@@ -149,5 +153,9 @@ export function timeMapModel(sessions, tasks, hist, days, now = Date.now(), cap 
     findings.push(['A mért munka leggyakrabban ', { b: `${P2(hi)}:00–${P2((hi + 1) % 24)}:00` }, ` között esik (a mért idő ${Math.round(hours[hi] / ww.totalMs * 100)}%-a).`]);
   }
   const clients = ww.who.map(w => ({ ...w, share: ww.totalMs ? w.ms / ww.totalMs : 0 }));
-  return { days: dayList, tiles, bars, hours, lead, clients, findings };
+  const cats = ww.cats.map(c => ({ ...c, share: ww.totalMs ? c.ms / ww.totalMs : 0 }));
+  const noCat = cats.find(c => c.none), top = cats.find(c => !c.none);
+  if (top && ww.totalMs) findings.push(['A legtöbb mért idő a(z) ', { b: top.name }, ' kategóriára ment (' + fmtWork(top.ms) + ', ' + Math.round(top.share * 100) + '%).']);
+  if (top && noCat && noCat.share >= .05) findings.push(['A mért idő ', { b: Math.round(noCat.share * 100) + '%' }, '-a kategória nélküli feladatra esett – ha ezeket is besorolod, pontosabb lesz az összkép.']);
+  return { days: dayList, tiles, bars, hours, lead, clients, cats, findings };
 }

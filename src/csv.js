@@ -53,7 +53,8 @@ export function rowsToTasks(rows, d = ';'){
       if (statusz !== 'kesz') lezarva = '';
       const tarolo = (fold(g(r,'tarolo')) === 'igen' && statusz !== 'kesz') ? 'igen' : '';
       const t = { id: g(r,'id') || newId(), datum: normDate(g(r,'datum')) || letrehozva.slice(0,10) || todayStr(), feladat,
-                  megbizo: g(r,'megbizo'), hatarido: tarolo ? '' : normDeadline(g(r,'hatarido')), statusz, letrehozva, modositva, lezarva, tarolo };
+                  megbizo: g(r,'megbizo'), hatarido: tarolo ? '' : normDeadline(g(r,'hatarido')), statusz, letrehozva, modositva, lezarva, tarolo,
+                  kategoria: g(r,'kategoria').replace(/\s+/g, ' ').slice(0, 40) };
       if (t.feladat) out.push(t);
     }
     return { tasks: out, kind: (hasNew && !hasCimke) ? 'v2' : 'v1' };
@@ -63,7 +64,7 @@ export function rowsToTasks(rows, d = ';'){
     if (r.length < 2) continue;
     const datum = normDate(r[0]), feladat = r.slice(1).join(d).trim();
     if (!datum || !feladat) continue;
-    out.push({ id:newId(), datum, feladat, megbizo:'', hatarido:'', statusz: datum < today ? 'kesz' : 'nyitott', letrehozva:'', modositva:'', lezarva:'', tarolo:'' });
+    out.push({ id:newId(), datum, feladat, megbizo:'', hatarido:'', statusz: datum < today ? 'kesz' : 'nyitott', letrehozva:'', modositva:'', lezarva:'', tarolo:'', kategoria:'' });
   }
   return { tasks: out, kind: 'v0' };
 }

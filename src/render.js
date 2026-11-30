@@ -1,4 +1,5 @@
 // A teljes felület újrarajzolása
+import { renderCategories } from './categories.js';
 import { renderDash, urgency } from './dash.js';
 import { renderHeat } from './heat.js';
 import { renderJournal } from './journal.js';
@@ -19,7 +20,7 @@ export function renderHeader(){
   $('#quickTags').innerHTML = freq(t => extractTags(t.feladat)).slice(0, 10).map(e => `<button type="button" class="tag" data-qtag="${esc(e.name)}">#${esc(e.name.toLowerCase())}</button>`).join('');
 }
 
-export function render(){ renderHeader(); renderNotif(); renderDash(); renderPeople(); renderList(); renderHeat(); renderTemplates(); renderSummary(); renderJournal(); }
+export function render(){ renderHeader(); renderNotif(); renderDash(); renderPeople(); renderList(); renderHeat(); renderTemplates(); renderCategories(); renderSummary(); renderJournal(); }
 
 export function flash(id, noScroll){
   const tk = st.tasks.find(x => x.id === id);

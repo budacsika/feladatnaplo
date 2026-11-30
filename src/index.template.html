@@ -53,6 +53,7 @@
         <input type="date" id="fDate" required>
       </div>
     </div>
+    <div class="cmd-cat"><span class="cap">Kategória</span><span class="cpills" id="catPick"></span></div>
     <div class="chips" id="quickTags"></div>
   </form>
 
@@ -76,7 +77,9 @@
       <option value="7">Utolsó 7 nap</option>
       <option value="30">Utolsó 30 nap</option>
     </select>
+    <select id="catFilter" aria-label="Kategória szerinti szűrés"><option value="all">Minden kategória</option></select>
     <button type="button" class="ghost park-b" id="btnPark" title="Nem ütemezett feladatok">Tároló (0)</button>
+    <button type="button" class="ghost" id="btnCat" aria-pressed="false" title="Kategóriák: hibakeresés, új fejlesztés, rendszeres, saját">Kategóriák</button>
     <button type="button" class="ghost" id="btnTpl" aria-pressed="false" title="Ismétlődő feladatok sablonjai">Sablonok (0)</button>
     <button type="button" class="ghost" id="btnSum" aria-pressed="false" title="Időszaki összefoglaló: mit végeztem megbízónként (másolható, CSV-ként letölthető)">Összefoglaló</button>
     <button type="button" class="ghost" id="btnJournal" aria-pressed="false" title="Egy nap eseményei időrendben">Napló</button>
@@ -89,6 +92,11 @@
   <section id="park" class="panel park" aria-label="Tároló">
     <div class="ph"><span class="cap"><i class="pkd-dot"></i>Tároló · nem ütemezett</span><span class="rng mono" id="parkCount"></span><span class="note">nem számít bele a statisztikába</span><button type="button" class="mini" id="parkToggle">összecsukás</button></div>
     <div id="parkBody"></div>
+  </section>
+
+  <section id="catp" class="panel catp" aria-label="Kategóriák" hidden>
+    <div class="ph"><span class="cap">Kategóriák</span><span class="note">szín, név, elrejtés; a feladatok sorában a címkére kattintva állítható</span><button type="button" class="mini jclose" id="catpClose">elrejtés</button></div>
+    <div id="catpBody"></div>
   </section>
 
   <section id="tpl" class="panel tpl" aria-label="Sablonok" hidden>

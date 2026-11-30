@@ -68,7 +68,7 @@ tmw95vmnn709k;2026.11.09;Admin felhasználót létre kell hozni magamnak.;nyitot
   await page.click('#pill');
   await page.waitForFunction(() => document.querySelector('#pill').className.includes('ok'), { timeout: 4000 });
   let csv = await page.evaluate(() => window.__text('feladatnaplo.csv'));
-  assert(csv.startsWith('\uFEFFid;datum;feladat;megbizo;hatarido;statusz;letrehozva;modositva;lezarva;tarolo'), 'új fejléc');
+  assert(csv.startsWith('\uFEFFid;datum;feladat;megbizo;hatarido;statusz;letrehozva;modositva;lezarva;tarolo;kategoria'), 'új fejléc');
   assert(csv.includes('"Belépés tesztelése #felület";;;nyitott;'), 'cimke → #címke, üres megbízó/határidő');
   assert(csv.includes('tmw95sh5a1x9i;2026-11-09;'), 'dátum ISO-ra, id megmaradt');
   const backups = await page.evaluate(() => window.__list(window.__root.children.get('mentesek')));
@@ -198,7 +198,7 @@ tmw95vmnn709k;2026.11.09;Admin felhasználót létre kell hozni magamnak.;nyitot
   await page.click('#list .task:not(.done) .chk');
   await sleep(600);
   csv = await page.evaluate(() => window.__text('feladatnaplo.csv'));
-  assert(/kesz;[^;\n]*;[^;\n]*;\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d;\r?\n/.test(csv), 'lezarva időbélyeg (utána üres tarolo)');
+  assert(/kesz;[^;\n]*;[^;\n]*;\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d;;\r?\n/.test(csv), 'lezarva időbélyeg (utána üres tarolo)');
 
   // 6b) rendezés: a kész feladatok a napjukon belül alul, a nyitottak rögzítési idő szerint
   const dayRows = await page.$$eval('#list .day:first-child .task', els => els.map(e => ({ done: e.classList.contains('done'), txt: e.querySelector('.txt').textContent })));
@@ -278,7 +278,7 @@ tmw95vmnn709k;2026.11.09;Admin felhasználót létre kell hozni magamnak.;nyitot
   assert((await page.$eval('#today .tf-rh', e => e.textContent)).includes('Tároló (1)'), 'napi sávban is látszik');
   await sleep(600);
   csv = await page.evaluate(() => window.__text('feladatnaplo.csv'));
-  assert(/"Táblakapcsolatok felderítése #db";Ádám;;nyitott;[^;]*;[^;]*;;igen\r\n/.test(csv), 'tarolo=igen, nincs határidő: ' + csv.split('\r\n').find(l => l.includes('Táblakapcsolatok')));
+  assert(/"Táblakapcsolatok felderítése #db";Ádám;;nyitott;[^;]*;[^;]*;;igen;\r\n/.test(csv), 'tarolo=igen, nincs határidő: ' + csv.split('\r\n').find(l => l.includes('Táblakapcsolatok')));
   // keresés a tárolóban is szűr
   await page.type('#q', 'zzzz'); assert((await page.$eval('#parkBody', e => e.textContent)).includes('Nincs találat'));
   await page.$eval('#q', e => { e.value = ''; e.dispatchEvent(new Event('input')); });
@@ -300,7 +300,7 @@ tmw95vmnn709k;2026.11.09;Admin felhasználót létre kell hozni magamnak.;nyitot
   assert.strictEqual(+numsAfter[1], +numsBefore[1] + 1, 'nyitott ma +1');
   await sleep(600);
   csv = await page.evaluate(() => window.__text('feladatnaplo.csv'));
-  assert(/"Táblakapcsolatok felderítése #db";Ádám;;nyitott;[^;]*;[^;]*;;\r\n/.test(csv), 'tarolo üres lett');
+  assert(/"Táblakapcsolatok felderítése #db";Ádám;;nyitott;[^;]*;[^;]*;;;\r\n/.test(csv), 'tarolo üres lett');
   // visszavonás
   await page.click('#toast button'); await page.waitForFunction(() => document.querySelectorAll('#parkBody .pkrow').length === 1);
   assert.strictEqual(await page.$$eval('#list .task', e => e.length), nList);
@@ -985,6 +985,122 @@ tmw95vmnn709k;2026.11.09;Admin felhasználót létre kell hozni magamnak.;nyitot
   assert.deepStrictEqual(jw.bad, [], '390px: a Napló nem lóg ki: ' + JSON.stringify(jw)); assert(jw.sw <= jw.iw + 1, '390px: nincs oldalirányú görgetés');
   await (await page.$('#journal')).screenshot({ path: path.resolve(OUT, 'shot-journal-390.png') });
   await page.setViewport({ width: 1280, height: 1000 }); await page.click('#btnJournal');
+
+  // 26) kategóriák: választó az űrlapon, címke a soron, menü, új kategória, szűrő, szerkesztés, panel, térkép
+  await page.setViewport({ width: 1280, height: 1000 });
+  const c_catsFile = () => page.evaluate(() => (window.__text('kategoriak.csv') || '').replace(/^\uFEFF/, ''));
+  const c_taskCsv = () => page.evaluate(() => window.__text('feladatnaplo.csv'));
+  const c_rowOf = txt => page.evaluate(t => { const r = [...document.querySelectorAll('#list .task')].find(x => x.querySelector('.txt') && x.querySelector('.txt').textContent.includes(t)); return r ? r.dataset.id : null; }, txt);
+  const c_chipOf = id => page.$eval(`#list [data-id="${id}"] .chip.cat`, e => ({ txt: e.textContent, none: e.classList.contains('none'), cc: e.style.getPropertyValue('--cc') }));
+  const c_clickIn = (sel, extra) => page.evaluate((s, x) => { const e = document.querySelector(s); if (!e) throw new Error('nincs: ' + s); e.click(); }, sel);
+  await sleep(600);
+  let c_cf = await c_catsFile();
+  assert(c_cf && c_cf.startsWith('nev;szin;aktiv') && c_cf.includes('Hibakeresés;') && c_cf.includes('Új fejlesztés;') && c_cf.includes('Rendszeres;'), 'kategoriak.csv létrejött az alap 3 kategóriával: ' + c_cf);
+  const c_pills = await page.$$eval('#catPick .cpill', ps => ps.map(p => p.textContent));
+  assert.deepStrictEqual(c_pills, ['Hibakeresés', 'Új fejlesztés', 'Rendszeres', '+'], 'az űrlapon 3 kategória + új');
+  const c_colors = await page.$$eval('#catPick .cpill:not(.more)', ps => ps.map(p => p.style.getPropertyValue('--cc')));
+  assert.strictEqual(new Set(c_colors).size, 3, 'különböző színek: ' + c_colors);
+  // új feladat kategóriával
+  await page.type('#fText', 'Kategóriás próba'); await page.click('#catPick [data-catpick="Új fejlesztés"]');
+  assert.strictEqual(await page.$eval('#catPick .cpill.on', e => e.textContent), 'Új fejlesztés', 'kijelölt pill');
+  await (await page.$('#addForm')).screenshot({ path: path.resolve(OUT, 'shot-cat-form.png') });
+  await page.click('#addForm .primary'); await sleep(500);
+  const idKc = await c_rowOf('Kategóriás próba');
+  assert.strictEqual((await c_chipOf(idKc)).txt, 'Új fejlesztés', 'a soron látszik a kategória'); assert(!(await c_chipOf(idKc)).none);
+  assert.strictEqual(await page.$('#catPick .cpill.on'), null, 'felvitel után a kijelölés törlődik (megtart nélkül)');
+  assert(/"Kategóriás próba";[^\n]*;Új fejlesztés\r?\n/.test(await c_taskCsv()), 'a fájlban a kategoria oszlop: ' + (await c_taskCsv()).split('\r\n').find(l => l.includes('Kategóriás')));
+  // kategória nélküli sor: halvány, szaggatott „+ kategória" címke
+  await page.type('#fText', 'Besorolatlan próba'); await page.click('#addForm .primary'); await sleep(400);
+  const idBc = await c_rowOf('Besorolatlan próba');
+  assert.deepStrictEqual([(await c_chipOf(idBc)).txt, (await c_chipOf(idBc)).none], ['+ kategória', true]);
+  // átállítás a címkéből nyíló menüvel
+  await c_clickIn(`#list [data-id="${idBc}"] .chip.cat`); await page.waitForSelector('#catMenu');
+  const c_items = await page.$$eval('#catMenu .cm-item', es => es.map(e => e.textContent.trim()));
+  assert.strictEqual(await page.$eval('#catMenu .cm-new', e => e.getBoundingClientRect().height), 0, 'az új kategória űrlapja alapból rejtett');
+  assert.deepStrictEqual(c_items, ['Hibakeresés', 'Új fejlesztés', 'Rendszeres', '+ Új kategória…'], 'a menü: 3 kategória + új: ' + c_items);
+  { const bb = await (await page.$('#catMenu')).boundingBox(); await page.screenshot({ path: path.resolve(OUT, 'shot-cat-menu.png'), clip: { x: Math.max(0, bb.x - 60), y: Math.max(0, bb.y - 40), width: bb.width + 120, height: bb.height + 70 } }); }
+  await c_clickIn('#catMenu [data-name="Hibakeresés"]'); await sleep(400);
+  assert.strictEqual(await page.$('#catMenu'), null, 'választás után bezárul');
+  assert.strictEqual((await c_chipOf(idBc)).txt, 'Hibakeresés'); assert((await c_chipOf(idBc)).cc.includes('#'), 'színes: ' + (await c_chipOf(idBc)).cc);
+  assert(/"Besorolatlan próba";[^\n]*;Hibakeresés\r?\n/.test(await c_taskCsv()), 'mentve a fájlba');
+  // újabb kattintás a menüben jelzi a jelenlegit, törölhető
+  await c_clickIn(`#list [data-id="${idBc}"] .chip.cat`); await page.waitForSelector('#catMenu');
+  assert.strictEqual(await page.$eval('#catMenu .cm-item.on', e => e.dataset.name), 'Hibakeresés', 'a jelenlegi jelölt');
+  await page.keyboard.press('Escape'); assert.strictEqual(await page.$('#catMenu'), null, 'Esc bezárja');
+  // új kategória a menüből
+  await c_clickIn(`#list [data-id="${idBc}"] .chip.cat`); await page.waitForSelector('#catMenu');
+  await c_clickIn('#catMenu [data-cm=new]'); await page.type('#catMenu .cm-new input[name=nev]', 'Támogatás'); await page.keyboard.press('Enter'); await sleep(600);
+  assert.strictEqual((await c_chipOf(idBc)).txt, 'Támogatás', 'az új kategória rögtön a feladatra kerül');
+  c_cf = await c_catsFile(); assert(/Támogatás;#[0-9a-f]{6};igen/.test(c_cf), 'az új kategória a fájlban színnel: ' + c_cf);
+  assert.strictEqual(await page.$$eval('#catPick .cpill:not(.more)', p => p.length), 4, 'az űrlap pillje is megkapta');
+  assert((await page.$$eval('#catFilter option', o => o.map(x => x.textContent))).some(t => t.startsWith('Támogatás (1)')), 'a szűrőben darabszámmal');
+  // szűrés: kategória nélkül / adott kategória
+  await page.select('#catFilter', 'none'); await sleep(300);
+  const c_noneN = await page.$$eval('#list .task', es => es.length), c_noneChips = await page.$$eval('#list .task .chip.cat', es => es.every(e => e.classList.contains('none')));
+  assert(c_noneN >= 5 && c_noneChips, 'csak a kategória nélküliek: ' + c_noneN);
+  assert.strictEqual(await c_rowOf('Besorolatlan próba'), null, 'a besorolt eltűnt a „kategória nélkül" nézetből');
+  await c_clickIn(`#list .task .chip.cat.none`); await page.waitForSelector('#catMenu'); await c_clickIn('#catMenu [data-name="Rendszeres"]'); await sleep(300);
+  assert.strictEqual(await page.$$eval('#list .task', es => es.length), c_noneN - 1, 'besorolás után a sor kikerül a szűrt listából (gyors visszamenőleges besorolás)');
+  await page.select('#catFilter', 'tamogatas'); await sleep(300);
+  assert.deepStrictEqual(await page.$$eval('#list .task .txt', es => es.map(e => e.textContent)), ['Besorolatlan próba'], 'adott kategória szerint');
+  assert(await page.$eval('#meta', e => /1 \/ \d+ tétel/.test(e.textContent)), 'a számláló követi');
+  await page.select('#catFilter', 'all'); await sleep(300);
+  // szerkesztő sor: választó, mentés
+  await page.evaluate(id => document.querySelector(`#list [data-id="${id}"] .txt`).dispatchEvent(new MouseEvent('dblclick', { bubbles: true })), idKc);
+  await page.waitForSelector('#list .edit select[name=kategoria]');
+  assert.strictEqual(await page.$eval('#list .edit select[name=kategoria]', e => e.value), 'Új fejlesztés', 'a jelenlegi előválasztva');
+  await page.select('#list .edit select[name=kategoria]', 'Rendszeres'); await page.click('#list .edit .primary'); await sleep(400);
+  assert.strictEqual((await c_chipOf(idKc)).txt, 'Rendszeres', 'szerkesztéssel is átállítható');
+  // Kategóriák panel
+  await page.click('#btnCat'); await page.waitForSelector('#catp:not([hidden])');
+  assert.strictEqual(await page.$$eval('#catp .crow:not(.cnew)', r => r.length), 4, 'a panelben 4 sor');
+  assert(await page.$eval('#catp .crow[data-name="Rendszeres"] .cr-n', e => /\d+ feladat/.test(e.textContent)), 'darabszám');
+  assert.strictEqual(await page.$eval('#catp .crow[data-name="Rendszeres"] [data-ca=del]', e => e.disabled), true, 'használatban lévő nem törölhető');
+  await c_clickIn('#catp .crow[data-name="Támogatás"] .cr-sw:nth-child(5)'); await sleep(300);
+  assert(/Támogatás;#ffc233;igen/.test(await c_catsFile()), 'átszínezve: ' + await c_catsFile());
+  assert.strictEqual((await c_chipOf(idBc)).cc.trim(), '#ffc233', 'a sor címkéje követi a színt');
+  await page.$eval('#catp .crow[data-name="Támogatás"] .cr-name', e => { e.value = 'Support'; e.dispatchEvent(new Event('change', { bubbles: true })); }); await sleep(500);
+  assert.strictEqual((await c_chipOf(idBc)).txt, 'Support', 'az átnevezés a feladatokon is megjelenik'); assert(/Support;#ffc233/.test(await c_catsFile()) && !/Támogatás/.test(await c_catsFile()));
+  assert((await c_taskCsv()).includes('"Besorolatlan próba";') && /"Besorolatlan próba";[^\n]*;Support\r?\n/.test(await c_taskCsv()), 'a feladat-CSV-ben is az új név');
+  await page.type('#catp .cnew input[name=nev]', 'Ideiglenes'); await page.keyboard.press('Enter'); await sleep(400);
+  assert.strictEqual(await page.$$eval('#catp .crow:not(.cnew)', r => r.length), 5, 'új sor a panelből');
+  assert.strictEqual(await page.$eval('#catp .crow[data-name="Ideiglenes"] [data-ca=del]', e => e.disabled), false, 'használaton kívüli törölhető');
+  await c_clickIn('#catp .crow[data-name="Ideiglenes"] [data-ca=toggle]'); await sleep(300);
+  assert(/Ideiglenes;#[0-9a-f]{6};nem/.test(await c_catsFile()), 'elrejtve: ' + await c_catsFile());
+  assert(!(await page.$$eval('#catPick .cpill', p => p.map(x => x.textContent))).includes('Ideiglenes'), 'az elrejtett nem kerül az űrlapra');
+  await c_clickIn('#catp .crow[data-name="Ideiglenes"] [data-ca=del]'); await sleep(300);
+  assert(!(await c_catsFile()).includes('Ideiglenes'), 'törölve a fájlból');
+  await (await page.$('#catp')).screenshot({ path: path.resolve(OUT, 'shot-cat-panel.png') });
+  await page.click('#catpClose');
+  // sablon: kategória-választó, a sablonból készült feladat örökli
+  await page.click('#btnTpl'); if (await page.$eval('#tpl', e => e.hidden)) await page.click('#btnTpl');
+  await page.click('#tplNew'); await page.waitForSelector('#tpl .tpl-form select[name=kategoria]');
+  await page.type('#tpl .tpl-form [name=szoveg]', 'Kategóriás sablon'); await page.select('#tpl .tpl-form select[name=kategoria]', 'Rendszeres');
+  await page.select('#tpl .tpl-form select[name=szabaly]', 'napi_munkanap'); await page.click('#tpl .tpl-form [type=submit]'); await sleep(700);
+  assert((await page.$eval('#tplBody', e => e.innerHTML)).includes('tcat'), 'a sablon során a kategória');
+  const idTc = await c_rowOf('Kategóriás sablon');
+  if (idTc) assert.strictEqual((await c_chipOf(idTc)).txt, 'Rendszeres', 'a sablonból generált feladat örökli a kategóriát');
+  assert((await page.evaluate(() => window.__text('sablonok.csv'))).includes(';Rendszeres'), 'a sablonfájlban');
+  await page.click('#btnTpl');
+  // térkép: kategória szerinti ráfordítás (a mért idejű feladatok besorolása után)
+  const idMc = await c_rowOf('LD teszt B');
+  if (idMc) { await c_clickIn(`#list [data-id="${idMc}"] .chip.cat`); await page.waitForSelector('#catMenu'); await c_clickIn('#catMenu [data-name="Hibakeresés"]'); await sleep(500); }
+  const c_tmT = await page.$$eval('#tmBody .tm-card h3', e => e.map(x => x.textContent));
+  assert(c_tmT.includes('Mennyi időt vitt el egy-egy kategória?'), 'a térképen kategória-kártya: ' + c_tmT.join(' | '));
+  const c_bar = await page.$eval('#tmBody .tm-card:nth-of-type(n) rect.m[style*="fill"]', e => e.getAttribute('style')).catch(() => null);
+  assert(c_bar && /#[0-9a-f]{6}/i.test(c_bar), 'a sáv a kategória színével: ' + c_bar);
+  await (await page.$('#list [data-id="' + idBc + '"]')).screenshot({ path: path.resolve(OUT, 'shot-cat-row.png') });
+  await page.evaluate(() => document.querySelector('#tmBody .tm-card:has(rect.m[style*="fill"])').scrollIntoView());
+  await (await page.$('#tmBody .tm-card:has(rect.m[style*="fill"])')).screenshot({ path: path.resolve(OUT, 'shot-cat-tmap.png') });
+  // 390 px: nincs kilógás (űrlap-választó, panel, menü)
+  await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2 }); await sleep(300);
+  await page.click('#btnCat'); await sleep(300);
+  await c_clickIn(`#list [data-id="${idBc}"] .chip.cat`); await page.waitForSelector('#catMenu'); await sleep(200);
+  const c_w2 = await page.evaluate(() => { const W = innerWidth + 1; return { bad: [...document.querySelectorAll('#catp, #catpBody, .crow, #catMenu, .cmd-cat, #catPick, #catFilter')].filter(e => e.getBoundingClientRect().right > W || e.getBoundingClientRect().left < -1).map(e => e.id || e.className), sw: document.documentElement.scrollWidth, iw: innerWidth }; });
+  assert.deepStrictEqual(c_w2.bad, [], '390px: nincs kilógó elem: ' + JSON.stringify(c_w2)); assert(c_w2.sw <= c_w2.iw + 1, '390px: nincs oldalirányú görgetés: ' + JSON.stringify(c_w2));
+  await (await page.$('#catp')).screenshot({ path: path.resolve(OUT, 'shot-cat-panel-390.png') });
+  await page.keyboard.press('Escape'); await page.click('#btnCat');
+  await page.setViewport({ width: 1280, height: 1000 });
 
   // 24) keskeny képernyő: az új panelek és a harang nem lógnak ki az oldalból
   await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2 }); await sleep(300);

@@ -2,7 +2,7 @@
 import { csvf, detectDelimiter, parseCSV } from './csv.js';
 import { dstr, fold, normDate, normStamp } from './util.js';
 
-export const TPL_HEADER = ['id', 'szoveg', 'megbizo', 'szabaly', 'param', 'elore', 'ido', 'aktiv', 'utolso', 'modositva'];
+export const TPL_HEADER = ['id', 'szoveg', 'megbizo', 'szabaly', 'param', 'elore', 'ido', 'aktiv', 'utolso', 'modositva', 'kategoria'];
 
 // szabály → { name, param: { min, max } | null }
 export const RULES = {
@@ -93,7 +93,7 @@ export function planGeneration(templates, today, existingIds, nowStamp){
     for (const d of dueDates(t, lo, to).slice(-5)) {
       any = true;
       const id = `s_${t.id}_${d}`; if (existingIds.has(id)) continue;
-      items.push({ tpl: t, due: d, task: { id, datum: today, feladat: t.szoveg, megbizo: t.megbizo || '', hatarido: t.ido ? `${d}T${t.ido}` : d,
+      items.push({ tpl: t, due: d, task: { id, datum: today, feladat: t.szoveg, megbizo: t.megbizo || '', kategoria: t.kategoria || '', hatarido: t.ido ? `${d}T${t.ido}` : d,
         statusz: 'nyitott', letrehozva: nowStamp, modositva: nowStamp, lezarva: '', tarolo: '' } });
     }
     if (any && to > (t.utolso || '')) upto.set(t.id, to);       // az „utolsó feldolgozott nap" csak akkor lép előre, ha volt esedékesség (nincs felesleges fájlírás)
@@ -110,7 +110,7 @@ export function normTemplate(r){
   if (rule.param) { param = parseInt(r.param, 10); if (!(param >= rule.param.min && param <= rule.param.max)) return null; }
   const elore = Math.min(MAX_AHEAD, Math.max(0, parseInt(r.elore, 10) || 0)), ido = String(r.ido || '').trim();
   const utolso = normDate(r.utolso || ''), mod = normStamp(r.modositva || '');
-  return { id: String(r.id || '').trim(), szoveg, megbizo: String(r.megbizo || '').replace(/\s+/g, ' ').trim(), szabaly: r.szabaly, param, elore,
+  return { id: String(r.id || '').trim(), szoveg, megbizo: String(r.megbizo || '').replace(/\s+/g, ' ').trim(), kategoria: String(r.kategoria || '').replace(/\s+/g, ' ').trim().slice(0, 40), szabaly: r.szabaly, param, elore,
     ido: okTime(ido) ? ido : '', aktiv: ['nem', '0', 'false', 'no', 'n'].includes(fold(r.aktiv || '').trim()) ? 'nem' : 'igen', utolso, modositva: mod };
 }
 

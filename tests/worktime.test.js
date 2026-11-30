@@ -169,9 +169,9 @@ assert.strictEqual(normalizeActive([mk('1', 'a', '2026-11-09T09:00:00')]), 0);
   const mkS = (id, tid, a, b) => ({ id, feladat_id: tid, kezdet: a, veg: b, idotartam_mp: String((T(b) - T(a)) / 1000), ok: 'szunet' });
   const task = (id, f, o) => ({ id, feladat: f, datum: '2026-11-09', letrehozva: '2026-11-09T08:00:00', megbizo: '', statusz: 'nyitott', lezarva: '', hatarido: '', ...o });
   const tasks = [
-    task('a', 'Riport', { megbizo: 'Kiss Anna', statusz: 'kesz', lezarva: '2026-11-10T09:00:00' }),
-    task('b', 'KSH adat', { megbizo: 'kiss  anna' }),
-    task('c', 'Tárolt feladat', { megbizo: 'Nagy Béla', tarolo: 'igen' }),
+    task('a', 'Riport', { megbizo: 'Kiss Anna', kategoria: 'Hibakeresés', statusz: 'kesz', lezarva: '2026-11-10T09:00:00' }),
+    task('b', 'KSH adat', { megbizo: 'kiss  anna', kategoria: 'hibakeresés ' }),
+    task('c', 'Tárolt feladat', { megbizo: 'Nagy Béla', kategoria: 'Új fejlesztés', tarolo: 'igen' }),
     task('d', 'Kész, de nem mért', { statusz: 'kesz', lezarva: '2026-11-10T10:00:00' }),
     task('e', 'Kész másik héten', { statusz: 'kesz', lezarva: '2026-12-01T10:00:00' }),
   ];
@@ -193,9 +193,13 @@ assert.strictEqual(normalizeActive([mk('1', 'a', '2026-11-09T09:00:00')]), 0);
   assert.deepStrictEqual(w.who.map(x => [x.name, x.ms / MIN]), [['Kiss Anna', 140], ['Nagy Béla', 10], ['(nincs megbízó)', 5]], 'megbízónként (kisbetű/szóköz-független)');
   assert.deepStrictEqual(w.who.map(x => x.tasks), [2, 1, 1], 'megbízónként a mért feladatok száma'); assert(w.who[0].done >= 1 && w.who.every(x => x.done <= x.tasks), 'a kész feladatok száma nem több a feladatokénál');
   assert.deepStrictEqual(w.who.map(x => !!x.none), [false, false, true], 'a megbízó nélküli sor jelölt');
+  assert.deepStrictEqual(w.cats.map(x => [x.name, x.ms / MIN]), [['Hibakeresés', 140], ['Új fejlesztés', 10], ['(nincs kategória)', 5]], 'kategóriánként (kisbetű/szóköz-független), a kategória nélküli külön sor');
+  assert.deepStrictEqual(w.cats.map(x => !!x.none), [false, false, true]); assert.deepStrictEqual(w.cats.map(x => x.tasks), [2, 1, 1]);
   const tmc = timeMapModel(S, tasks, [], days, T('2026-11-15T20:00:00'), Infinity, false);
   assert.deepStrictEqual(tmc.clients.map(c => [c.name, Math.round(c.share * 100)]), [['Kiss Anna', 90], ['Nagy Béla', 6], ['(nincs megbízó)', 3]], 'a térkép megbízói részesedése a mért időből');
   assert(Math.abs(tmc.clients.reduce((a, c) => a + c.share, 0) - 1) < 1e-9, 'a részesedések összege 100%');
+  assert.deepStrictEqual(tmc.cats.map(c => [c.name, Math.round(c.share * 100)]), [['Hibakeresés', 90], ['Új fejlesztés', 6], ['(nincs kategória)', 3]], 'a térkép kategória-részesedése');
+  assert(Math.abs(tmc.cats.reduce((a, c) => a + c.share, 0) - 1) < 1e-9, 'a kategória-részesedések összege 100%');
   assert.strictEqual(w.avgN, 1); assert.strictEqual(w.avgTaskMs, 120 * MIN, 'átlag: csak a kész és mért feladat (a nem mért kész és a más időszaki kimarad)');
   // az átfutási idő külön fogalom: a feladat 25 órája volt nyitva, de csak 120 percet dolgoztak rajta
   const ps = periodStats(tasks, days, T('2026-11-15T20:00:00'));

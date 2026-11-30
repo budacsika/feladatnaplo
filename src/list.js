@@ -1,6 +1,7 @@
 // A napok szerinti feladatlista kirajzolása és a szerkesztősor
 import { dayLabel, fmtText, hl, matches, queryTerms } from './filter.js';
 import { clip, commentMap, fmtWhen, timelineFor } from './history.js';
+import { catChip, catOptions } from './categories.js';
 import { renderPark } from './park.js';
 import { $, ICON_CLOCK, ICON_PAUSE, ICON_PLAY, ICON_USER, esc, isDone, live, st, ui } from './state.js';
 import { cmpTasks, dueInfo, isParked } from './tasks.js';
@@ -18,7 +19,7 @@ export function viewRow(t, terms, now, wm, cm){
   const cls = 'task' + (done ? ' done' : '') + (di && !done ? ' st-' + di.state : '') + (working ? ' working' : '');
   return `<li class="${cls}" data-id="${esc(t.id)}">
     <input type="checkbox" class="chk" data-act="toggle" ${done?'checked':''} aria-label="Kész">
-    <div class="body" title="${esc(tip)}"><span class="txt">${fmtText(t.feladat, terms)}</span>${done ? spentChip(t, now, wm) : ''}${working ? `<span class="chip wk" data-lt title="Folyamatban lévő munkamenet">${fmtHMS(durMs(act, now, capOf(live.gap)))}</span>` : ''}${t.megbizo ? `<button type="button" class="chip who" data-act="who" data-who="${esc(t.megbizo)}" title="Megbízó – kattintásra szűrés">${ICON_USER}${hl(t.megbizo, terms.filter(x => x[0] !== '@' && x[0] !== '#'))}</button>` : ''}${cmt ? `<span class="cmt" title="${esc(fmtWhen(cmt.idopont))}${cmt.regi === 'szunet' ? ' · szünetnél' : ''}">💬 ${esc(clip(cmt.uj, 160))}</span>` : ''}</div>
+    <div class="body" title="${esc(tip)}"><span class="txt">${fmtText(t.feladat, terms)}</span>${catChip(t)}${done ? spentChip(t, now, wm) : ''}${working ? `<span class="chip wk" data-lt title="Folyamatban lévő munkamenet">${fmtHMS(durMs(act, now, capOf(live.gap)))}</span>` : ''}${t.megbizo ? `<button type="button" class="chip who" data-act="who" data-who="${esc(t.megbizo)}" title="Megbízó – kattintásra szűrés">${ICON_USER}${hl(t.megbizo, terms.filter(x => x[0] !== '@' && x[0] !== '#'))}</button>` : ''}${cmt ? `<span class="cmt" title="${esc(fmtWhen(cmt.idopont))}${cmt.regi === 'szunet' ? ' · szünetnél' : ''}">💬 ${esc(clip(cmt.uj, 160))}</span>` : ''}</div>
     ${di ? `<span class="chip dl ${di.state}" title="Határidő: ${esc(t.hatarido.replace('T',' '))}">${ICON_CLOCK}${esc(di.label)}</span>` : ''}
     <span class="acts">${done ? '' : working
       ? `<button type="button" class="icon go-b on" data-act="pause" title="Szüneteltetés" aria-label="Szüneteltetés">${ICON_PAUSE}</button>`
@@ -53,8 +54,10 @@ export function editRow(t){
     <textarea name="feladat" rows="2" aria-label="Feladat">${esc(t.feladat)}</textarea>
     ${isParked(t) ? `<div class="edit-grid pk">
       <input type="text" name="megbizo" class="who-input" autocomplete="off" value="${esc(t.megbizo)}" placeholder="Megbízó" aria-label="Megbízó">
+      <select name="kategoria" aria-label="Kategória">${catOptions(t.kategoria)}</select>
     </div>` : `<div class="edit-grid">
       <input type="text" name="megbizo" class="who-input" autocomplete="off" value="${esc(t.megbizo)}" placeholder="Megbízó" aria-label="Megbízó">
+      <select name="kategoria" aria-label="Kategória">${catOptions(t.kategoria)}</select>
       <input type="datetime-local" name="hatarido" value="${esc(t.hatarido.length > 10 ? t.hatarido : '')}" aria-label="Határidő">
       <input type="date" name="datum" value="${esc(t.datum)}" aria-label="Dátum" required>
     </div>`}
@@ -80,7 +83,7 @@ export function renderList(){
   vis.sort(cmpTasks);                                                    // stabil rendezés: egyenlő esetben a fájlbeli sorrend marad
   const cnt = {}, dn = {}; vis.forEach(t => { cnt[t.datum] = (cnt[t.datum]||0) + 1; if (isDone(t)) dn[t.datum] = (dn[t.datum]||0) + 1; });
   const today = todayStr(), curW = weekKeyOf(today), curM = curW.slice(0, 7);
-  const forced = terms.length > 0 || ui.status !== 'all' || ui.period !== 'all';          // keresés/szűrés közben minden találat látszik
+  const forced = terms.length > 0 || ui.status !== 'all' || ui.period !== 'all' || ui.cat !== 'all';          // keresés/szűrés közben minden találat látszik
   const editDay = st.editing ? (st.tasks.find(x => x.id === st.editing) || {}).datum : null;
   const isOpen = ds => forced || ds === editDay || (ui.dayState.has(ds) ? ui.dayState.get(ds) : ds === today || cnt[ds] > (dn[ds] || 0));   // alapból nyitva: a mai nap és minden nap, amelyikben van megoldatlan feladat
   const wm = workTotals(st.sessions, now, capOf(live.gap)), cm = commentMap(st.hist);

@@ -1,13 +1,13 @@
 {
   "name": "feladatnaplo",
-  "version": "2.15.1",
+  "version": "2.16.0",
   "private": true,
   "description": "Egyfájlos, böngészőben futó feladatnapló (CSV-tárolás a File System Access API-val)",
   "scripts": {
     "build": "node build.mjs",
     "dev": "node build.mjs --watch",
     "test": "npm run build && npm run test:pure && npm run test:ui",
-    "test:pure": "node tests/pure.test.js && node tests/worktime.test.js && node tests/templates.test.js && node tests/summary.test.js && node tests/notify.test.js",
+    "test:pure": "node tests/pure.test.js && node tests/worktime.test.js && node tests/templates.test.js && node tests/summary.test.js && node tests/notify.test.js && node tests/categories.test.js",
     "test:ui": "node tests/ui.test.js"
   },
   "devDependencies": {

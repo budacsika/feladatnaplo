@@ -263,8 +263,8 @@ mark{background:rgba(255,194,51,.35);color:#fff;border-radius:2px;padding:0 1px}
 @media (hover:hover){ .icon{opacity:0} .task:hover .icon,.icon:focus-visible{opacity:1} }
 .task.editing{display:block;background:rgba(53,224,255,.05)}
 .edit textarea{resize:vertical;min-height:50px}
-.edit-grid.pk{grid-template-columns:minmax(120px,1fr)}
-.edit-grid{display:grid;grid-template-columns:minmax(120px,1fr) 190px 150px;gap:8px;margin-top:8px}
+.edit-grid.pk{grid-template-columns:minmax(120px,1fr) minmax(120px,200px)}
+.edit-grid{display:grid;grid-template-columns:minmax(120px,1fr) minmax(120px,170px) 190px 150px;gap:8px;margin-top:8px}
 .edit-row{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center}
 .spacer{flex:1}
 .flash{animation:flash 1.6s ease-out}
@@ -576,6 +576,47 @@ button.hm-c:hover{outline:1px solid var(--ink)}
 .task.done .chip.tm{opacity:.8}
 /* az élő sávban a chipek középre igazodnak (a listabeli .dl align-self:start és a .who margó itt nem érvényes) */
 .ld .chip,.ld .chip.who,.ld .chip.dl{align-self:center;justify-self:auto;margin:0}
+
+/* kategóriák */
+.chip.cat{margin-left:8px;cursor:pointer;color:var(--cc);border-color:color-mix(in srgb,var(--cc) 55%,transparent);background:color-mix(in srgb,var(--cc) 13%,transparent);font-family:var(--mono)}
+.chip.cat:hover{background:color-mix(in srgb,var(--cc) 26%,transparent)}
+.chip.cat.none{--cc:var(--dim);color:var(--dim);border-style:dashed;border-color:var(--line);background:transparent;opacity:.6}
+.chip.cat.none:hover{opacity:1;color:var(--ink);border-color:var(--line2)}
+.cmd-cat{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}
+.cpills{display:flex;gap:6px;flex-wrap:wrap}
+.cpill{font:11px var(--mono);padding:3px 11px;border-radius:12px;cursor:pointer;color:var(--cc);background:transparent;border:1px solid color-mix(in srgb,var(--cc) 60%,transparent)}
+.cpill:hover{background:color-mix(in srgb,var(--cc) 16%,transparent)}
+.cpill.on{background:var(--cc);color:#04080d;font-weight:600}
+.cpill.more{--cc:var(--muted);padding:3px 9px}
+.catmenu{position:absolute;z-index:60;min-width:190px;max-width:min(300px,calc(100vw - 12px));padding:5px;background:#0a1824;border:1px solid var(--line2);border-radius:4px;box-shadow:0 10px 28px rgba(0,0,0,.55);display:flex;flex-direction:column;gap:2px}
+.cm-item{display:flex;align-items:center;gap:9px;width:100%;text-align:left;padding:6px 9px;border:0;border-radius:3px;background:transparent;color:var(--ink);font:12px/1.3 inherit;cursor:pointer}
+.cm-item:hover,.cm-item:focus-visible{background:rgba(53,224,255,.1)}
+.cm-item i{width:10px;height:10px;border-radius:50%;background:var(--cc);flex:none}
+.cm-item.on{font-weight:600} .cm-item.on::after{content:"✓";margin-left:auto;color:var(--cc)}
+.cm-item.none,.cm-item.add{color:var(--muted)} .cm-item.add{border-top:1px solid var(--line);border-radius:0 0 3px 3px;margin-top:2px;padding-top:8px}
+.cm-new{display:flex;flex-direction:column;gap:7px;padding:6px}
+.cm-new input[type=text]{width:100%}
+.cm-sws,.cr-sws{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.cm-sw{position:relative;display:inline-flex;cursor:pointer}
+.cm-sw input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.cm-sw i{width:18px;height:18px;border-radius:50%;background:var(--cc);border:2px solid transparent;box-shadow:0 0 0 1px rgba(255,255,255,.12)}
+.cm-sw input:checked + i{border-color:#04080d;box-shadow:0 0 0 2px var(--cc)}
+.cm-sw input:focus-visible + i{outline:2px solid var(--cyan);outline-offset:2px}
+.catp .note{color:var(--muted);font-size:11px}
+.crow{display:grid;grid-template-columns:minmax(190px,auto) minmax(140px,1fr) auto auto;gap:10px;align-items:center;padding:6px 0;border-top:1px solid rgba(80,200,255,.08)}
+.crow:first-child{border-top:0} .crow.off .cr-name{opacity:.55}
+.cr-name{border-left:3px solid var(--cc,var(--line2))!important;min-width:0}
+.cr-sw{width:16px;height:16px;border-radius:50%;background:var(--cc);border:2px solid transparent;padding:0;cursor:pointer;opacity:.75}
+.cr-sw:hover{opacity:1} .cr-sw.on{opacity:1;border-color:#04080d;box-shadow:0 0 0 2px var(--cc)}
+.cr-n{color:var(--muted);font-size:11px;white-space:nowrap}
+.cr-act{display:flex;gap:6px} .cr-act .mini:disabled{opacity:.35;cursor:not-allowed}
+.crow.cnew .cr-name{border-left-color:var(--line2)!important}
+.trow .tcat{color:var(--cc);border:1px solid color-mix(in srgb,var(--cc) 50%,transparent);border-radius:2px;padding:0 6px}
+@media (max-width:620px){
+  .crow{grid-template-columns:minmax(0,1fr) auto} .crow .cr-sws{grid-column:1 / -1} .crow .cr-n{grid-column:1} .crow.cnew .cr-name{grid-column:1}
+}
+@media print{ .catmenu,.cmd-cat,#catp,#catFilter{display:none!important} }
+.cm-new[hidden],.cm-item[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -625,6 +666,7 @@ button.hm-c:hover{outline:1px solid var(--ink)}
         <input type="date" id="fDate" required>
       </div>
     </div>
+    <div class="cmd-cat"><span class="cap">Kategória</span><span class="cpills" id="catPick"></span></div>
     <div class="chips" id="quickTags"></div>
   </form>
 
@@ -648,7 +690,9 @@ button.hm-c:hover{outline:1px solid var(--ink)}
       <option value="7">Utolsó 7 nap</option>
       <option value="30">Utolsó 30 nap</option>
     </select>
+    <select id="catFilter" aria-label="Kategória szerinti szűrés"><option value="all">Minden kategória</option></select>
     <button type="button" class="ghost park-b" id="btnPark" title="Nem ütemezett feladatok">Tároló (0)</button>
+    <button type="button" class="ghost" id="btnCat" aria-pressed="false" title="Kategóriák: hibakeresés, új fejlesztés, rendszeres, saját">Kategóriák</button>
     <button type="button" class="ghost" id="btnTpl" aria-pressed="false" title="Ismétlődő feladatok sablonjai">Sablonok (0)</button>
     <button type="button" class="ghost" id="btnSum" aria-pressed="false" title="Időszaki összefoglaló: mit végeztem megbízónként (másolható, CSV-ként letölthető)">Összefoglaló</button>
     <button type="button" class="ghost" id="btnJournal" aria-pressed="false" title="Egy nap eseményei időrendben">Napló</button>
@@ -661,6 +705,11 @@ button.hm-c:hover{outline:1px solid var(--ink)}
   <section id="park" class="panel park" aria-label="Tároló">
     <div class="ph"><span class="cap"><i class="pkd-dot"></i>Tároló · nem ütemezett</span><span class="rng mono" id="parkCount"></span><span class="note">nem számít bele a statisztikába</span><button type="button" class="mini" id="parkToggle">összecsukás</button></div>
     <div id="parkBody"></div>
+  </section>
+
+  <section id="catp" class="panel catp" aria-label="Kategóriák" hidden>
+    <div class="ph"><span class="cap">Kategóriák</span><span class="note">szín, név, elrejtés; a feladatok sorában a címkére kattintva állítható</span><button type="button" class="mini jclose" id="catpClose">elrejtés</button></div>
+    <div id="catpBody"></div>
   </section>
 
   <section id="tpl" class="panel tpl" aria-label="Sablonok" hidden>
@@ -730,7 +779,7 @@ button.hm-c:hover{outline:1px solid var(--ink)}
 'use strict';
 (() => {
   // src/state.js
-  var VERSION = true ? "2.15.1" : "dev";
+  var VERSION = true ? "2.16.0" : "dev";
   var FILE_NAME = "feladatnaplo.csv";
   var BACKUP_DIR = "mentesek";
   var BACKUP_KEEP = 60;
@@ -790,9 +839,14 @@ button.hm-c:hover{outline:1px solid var(--ink)}
     fhT: null,
     lastModT: 0,
     dirtyT: false,
-    booted: false
+    booted: false,
+    cats: [],
+    deletedC: /* @__PURE__ */ new Set(),
+    fhC: null,
+    lastModC: 0,
+    dirtyC: false
   };
-  var ui = { jTask: "", alertFlag: false, tplEdit: null, tplDraft: null, search: "", status: "all", period: "all", dayState: /* @__PURE__ */ new Map(), groupState: /* @__PURE__ */ new Map(), histOpen: /* @__PURE__ */ new Set(), noteOpen: null, noteDraft: "" };
+  var ui = { cat: "all", catMenu: null, newCat: "", jTask: "", alertFlag: false, tplEdit: null, tplDraft: null, search: "", status: "all", period: "all", dayState: /* @__PURE__ */ new Map(), groupState: /* @__PURE__ */ new Map(), histOpen: /* @__PURE__ */ new Set(), noteOpen: null, noteDraft: "" };
   var ov = { w: 0, m: 0, tm: (() => {
     try {
       const v = localStorage.getItem(LS_TM);
@@ -825,6 +879,16 @@ button.hm-c:hover{outline:1px solid var(--ink)}
       return false;
     }
   })() };
+  var CAT_FILE = "kategoriak.csv";
+  var LS_C = "feladatnaplo.v1.cats";
+  var LS_CATP = "feladatnaplo.catp";
+  ov.cat = (() => {
+    try {
+      return localStorage.getItem(LS_CATP) === "1";
+    } catch {
+      return false;
+    }
+  })();
   ov.tpl = (() => {
     try {
       return localStorage.getItem(LS_TPL) === "1";
@@ -950,7 +1014,7 @@ button.hm-c:hover{outline:1px solid var(--ink)}
   }
 
   // src/tasks.js
-  var HEADER = ["id", "datum", "feladat", "megbizo", "hatarido", "statusz", "letrehozva", "modositva", "lezarva", "tarolo"];
+  var HEADER = ["id", "datum", "feladat", "megbizo", "hatarido", "statusz", "letrehozva", "modositva", "lezarva", "tarolo", "kategoria"];
   var isParked = (t) => t.tarolo === "igen";
   var TAG_RE = /(?<![^\s(])#([\p{L}\p{N}_]+)/gu;
   var extractTags = (text) => Array.from(String(text).matchAll(TAG_RE), (m) => m[1]);
@@ -1004,73 +1068,6 @@ button.hm-c:hover{outline:1px solid var(--ink)}
   }
   var cmpTasks = (a, b) => (a.datum < b.datum ? 1 : a.datum > b.datum ? -1 : 0) || (a.statusz === "kesz") - (b.statusz === "kesz") || (a.letrehozva || "").localeCompare(b.letrehozva || "");
   var cmpParked = (a, b) => (a.letrehozva || "").localeCompare(b.letrehozva || "");
-
-  // src/filter.js
-  var queryTerms = () => fold(ui.search).split(/\s+/).filter(Boolean);
-  function matches(t, terms) {
-    if (ui.status !== "all" && t.statusz !== ui.status) return false;
-    if (ui.period !== "all") {
-      let from = todayStr();
-      if (ui.period !== "today") {
-        const d = /* @__PURE__ */ new Date();
-        d.setDate(d.getDate() - (+ui.period - 1));
-        from = dstr(d);
-      }
-      if (t.datum < from) return false;
-    }
-    return matchesText(t, terms);
-  }
-  function matchesText(t, terms) {
-    if (!terms.length) return true;
-    const tags = extractTags(t.feladat).map(fold), who = fold(t.megbizo || "").replace(/\s+/g, "");
-    const hay = fold(`${t.feladat} ${t.megbizo || ""} ${t.datum} ${t.datum.replace(/-/g, ".")}`);
-    return terms.every((x) => x[0] === "@" ? who.includes(x.slice(1)) : x[0] === "#" ? tags.some((g) => g.startsWith(x.slice(1))) : hay.includes(x));
-  }
-  function hl(text, terms) {
-    if (!terms.length) return esc(text);
-    const f = fold(text);
-    if (f.length !== text.length) return esc(text);
-    const ranges = [];
-    for (const t of terms) {
-      let i = 0;
-      while ((i = f.indexOf(t, i)) !== -1) {
-        ranges.push([i, i + t.length]);
-        i += t.length;
-      }
-    }
-    if (!ranges.length) return esc(text);
-    ranges.sort((a, b) => a[0] - b[0]);
-    const merged = [ranges[0].slice()];
-    for (const r of ranges.slice(1)) {
-      const l = merged[merged.length - 1];
-      if (r[0] <= l[1]) l[1] = Math.max(l[1], r[1]);
-      else merged.push(r.slice());
-    }
-    let out = "", p = 0;
-    for (const [a, b] of merged) {
-      out += esc(text.slice(p, a)) + "<mark>" + esc(text.slice(a, b)) + "</mark>";
-      p = b;
-    }
-    return out + esc(text.slice(p));
-  }
-  function fmtText(text, terms) {
-    const ht = terms.filter((x) => x[0] !== "@" && x[0] !== "#");
-    let out = "", last2 = 0;
-    for (const m of text.matchAll(TAG_RE)) {
-      out += hl(text.slice(last2, m.index), ht) + `<button type="button" class="tag" data-act="tag" data-tag="#${esc(m[1])}">#${esc(m[1])}</button>`;
-      last2 = m.index + m[0].length;
-    }
-    return out + hl(text.slice(last2), ht);
-  }
-  function dayLabel2(ds) {
-    const [y, m, d] = ds.split("-").map(Number);
-    let s = new Date(y, m - 1, d).toLocaleDateString("hu-HU", { year: "numeric", month: "long", day: "numeric", weekday: "long" });
-    const yd = /* @__PURE__ */ new Date();
-    yd.setDate(yd.getDate() - 1);
-    if (ds === todayStr()) s = "Ma \xB7 " + s;
-    else if (ds === dstr(yd)) s = "Tegnap \xB7 " + s;
-    return s;
-  }
 
   // src/csv.js
   function detectDelimiter(text) {
@@ -1154,7 +1151,8 @@ button.hm-c:hover{outline:1px solid var(--ink)}
           letrehozva,
           modositva,
           lezarva,
-          tarolo
+          tarolo,
+          kategoria: g(r, "kategoria").replace(/\s+/g, " ").slice(0, 40)
         };
         if (t.feladat) out.push(t);
       }
@@ -1165,7 +1163,7 @@ button.hm-c:hover{outline:1px solid var(--ink)}
       if (r.length < 2) continue;
       const datum = normDate(r[0]), feladat = r.slice(1).join(d).trim();
       if (!datum || !feladat) continue;
-      out.push({ id: newId(), datum, feladat, megbizo: "", hatarido: "", statusz: datum < today ? "kesz" : "nyitott", letrehozva: "", modositva: "", lezarva: "", tarolo: "" });
+      out.push({ id: newId(), datum, feladat, megbizo: "", hatarido: "", statusz: datum < today ? "kesz" : "nyitott", letrehozva: "", modositva: "", lezarva: "", tarolo: "", kategoria: "" });
     }
     return { tasks: out, kind: "v0" };
   }
@@ -1178,6 +1176,168 @@ button.hm-c:hover{outline:1px solid var(--ink)}
     const lines = [HEADER.join(";")];
     for (const t of list) lines.push(HEADER.map((k) => k === "feladat" ? csvq(t[k]) : csvf(t[k])).join(";"));
     return "\uFEFF" + lines.join("\r\n") + "\r\n";
+  }
+
+  // src/categories-model.js
+  var normCat = (s) => String(s || "").replace(/\s+/g, " ").trim().slice(0, 40);
+  var ckey = (s) => fold(normCat(s));
+  var CAT_HEADER = ["nev", "szin", "aktiv"];
+  var PALETTE = ["#ff7a59", "#3ddc97", "#6aa8ff", "#a88bff", "#ffc233", "#ff7ac6", "#35e0ff", "#9fb3c4"];
+  var FALLBACK = "#9fb3c4";
+  var defaultCats = () => [
+    { nev: "Hibakeres\xE9s", szin: PALETTE[0], aktiv: "igen" },
+    { nev: "\xDAj fejleszt\xE9s", szin: PALETTE[1], aktiv: "igen" },
+    { nev: "Rendszeres", szin: PALETTE[2], aktiv: "igen" }
+  ];
+  var isColor = (s) => /^#[0-9a-f]{6}$/i.test(String(s || "").trim());
+  var nextColor = (cats) => PALETTE.find((c) => !cats.some((x) => String(x.szin).toLowerCase() === c)) || PALETTE[cats.length % PALETTE.length];
+  function parseCats(raw) {
+    const text = String(raw || "").replace(/^﻿/, "");
+    if (!text.trim()) return [];
+    const rows = parseCSV(text, detectDelimiter(text));
+    if (!rows.length) return [];
+    const first = rows[0].map((s) => fold(s.trim())), idx = {};
+    let body = rows;
+    if (first.includes("nev")) {
+      first.forEach((h, i) => {
+        if (!(h in idx)) idx[h] = i;
+      });
+      body = rows.slice(1);
+    } else idx.nev = 0;
+    const out = [], seen = /* @__PURE__ */ new Set();
+    for (const r of body) {
+      const nev = normCat(r[idx.nev]), k = ckey(nev);
+      if (!k || seen.has(k)) continue;
+      seen.add(k);
+      const sz = idx.szin !== void 0 ? String(r[idx.szin] || "").trim().toLowerCase() : "";
+      const a = fold(idx.aktiv !== void 0 ? r[idx.aktiv] || "" : "").trim();
+      out.push({ nev, szin: isColor(sz) ? sz : nextColor(out), aktiv: ["nem", "0", "false", "no", "n"].includes(a) ? "nem" : "igen" });
+    }
+    return out;
+  }
+  var catsToCSV = (list) => "\uFEFF" + [CAT_HEADER.join(";"), ...list.map((c) => [csvf(c.nev), c.szin, c.aktiv === "nem" ? "nem" : "igen"].join(";"))].join("\r\n") + "\r\n";
+  var findCat = (name, cats) => {
+    const k = ckey(name);
+    return k ? cats.find((c) => ckey(c.nev) === k) || null : null;
+  };
+  var colorOf = (name, cats) => (findCat(name, cats) || {}).szin || FALLBACK;
+  function reconcileCats(items, cats) {
+    const map = new Map(cats.map((c) => [ckey(c.nev), c]));
+    let renamed = 0;
+    const added = [];
+    for (const t of items) {
+      const n = normCat(t.kategoria);
+      if (!n) {
+        if (t.kategoria) t.kategoria = "";
+        continue;
+      }
+      const k = ckey(n);
+      let c = map.get(k);
+      if (!c) {
+        c = { nev: n, szin: nextColor(cats), aktiv: "igen" };
+        cats.push(c);
+        map.set(k, c);
+        added.push(n);
+      }
+      if (t.kategoria !== c.nev) {
+        t.kategoria = c.nev;
+        renamed++;
+      }
+    }
+    return { renamed, added };
+  }
+  function mergeCatsInto(target, incoming, deleted) {
+    const have = new Set(target.map((c) => ckey(c.nev)));
+    let n = 0;
+    for (const d of incoming) {
+      const k = ckey(d.nev);
+      if (k && !have.has(k) && !(deleted && deleted.has(k))) {
+        target.push(d);
+        have.add(k);
+        n++;
+      }
+    }
+    return n;
+  }
+  function catCounts(tasks) {
+    const m = /* @__PURE__ */ new Map();
+    for (const t of tasks) {
+      if (t.tarolo === "igen") continue;
+      const k = ckey(t.kategoria);
+      m.set(k, (m.get(k) || 0) + 1);
+    }
+    return m;
+  }
+
+  // src/filter.js
+  var queryTerms = () => fold(ui.search).split(/\s+/).filter(Boolean);
+  function matches(t, terms) {
+    if (ui.status !== "all" && t.statusz !== ui.status) return false;
+    if (ui.cat !== "all") {
+      const k = ckey(t.kategoria);
+      if (ui.cat === "none" ? k : k !== ui.cat) return false;
+    }
+    if (ui.period !== "all") {
+      let from = todayStr();
+      if (ui.period !== "today") {
+        const d = /* @__PURE__ */ new Date();
+        d.setDate(d.getDate() - (+ui.period - 1));
+        from = dstr(d);
+      }
+      if (t.datum < from) return false;
+    }
+    return matchesText(t, terms);
+  }
+  function matchesText(t, terms) {
+    if (!terms.length) return true;
+    const tags = extractTags(t.feladat).map(fold), who = fold(t.megbizo || "").replace(/\s+/g, "");
+    const hay = fold(`${t.feladat} ${t.megbizo || ""} ${t.datum} ${t.datum.replace(/-/g, ".")}`);
+    return terms.every((x) => x[0] === "@" ? who.includes(x.slice(1)) : x[0] === "#" ? tags.some((g) => g.startsWith(x.slice(1))) : hay.includes(x));
+  }
+  function hl(text, terms) {
+    if (!terms.length) return esc(text);
+    const f = fold(text);
+    if (f.length !== text.length) return esc(text);
+    const ranges = [];
+    for (const t of terms) {
+      let i = 0;
+      while ((i = f.indexOf(t, i)) !== -1) {
+        ranges.push([i, i + t.length]);
+        i += t.length;
+      }
+    }
+    if (!ranges.length) return esc(text);
+    ranges.sort((a, b) => a[0] - b[0]);
+    const merged = [ranges[0].slice()];
+    for (const r of ranges.slice(1)) {
+      const l = merged[merged.length - 1];
+      if (r[0] <= l[1]) l[1] = Math.max(l[1], r[1]);
+      else merged.push(r.slice());
+    }
+    let out = "", p = 0;
+    for (const [a, b] of merged) {
+      out += esc(text.slice(p, a)) + "<mark>" + esc(text.slice(a, b)) + "</mark>";
+      p = b;
+    }
+    return out + esc(text.slice(p));
+  }
+  function fmtText(text, terms) {
+    const ht = terms.filter((x) => x[0] !== "@" && x[0] !== "#");
+    let out = "", last2 = 0;
+    for (const m of text.matchAll(TAG_RE)) {
+      out += hl(text.slice(last2, m.index), ht) + `<button type="button" class="tag" data-act="tag" data-tag="#${esc(m[1])}">#${esc(m[1])}</button>`;
+      last2 = m.index + m[0].length;
+    }
+    return out + hl(text.slice(last2), ht);
+  }
+  function dayLabel2(ds) {
+    const [y, m, d] = ds.split("-").map(Number);
+    let s = new Date(y, m - 1, d).toLocaleDateString("hu-HU", { year: "numeric", month: "long", day: "numeric", weekday: "long" });
+    const yd = /* @__PURE__ */ new Date();
+    yd.setDate(yd.getDate() - 1);
+    if (ds === todayStr()) s = "Ma \xB7 " + s;
+    else if (ds === dstr(yd)) s = "Tegnap \xB7 " + s;
+    return s;
   }
 
   // src/history.js
@@ -1768,7 +1928,7 @@ button.hm-c:hover{outline:1px solid var(--ink)}
     return { rows: [...rows.values()].sort((a, b) => b.total - a.total || a.nev.localeCompare(b.nev, "hu")), none };
   }
   function workStats(sessions, tasks, days, now = Date.now(), cap = Infinity) {
-    const byId = new Map(tasks.map((t) => [t.id, t])), per = {}, task = /* @__PURE__ */ new Map(), who = /* @__PURE__ */ new Map();
+    const byId = new Map(tasks.map((t) => [t.id, t])), per = {}, task = /* @__PURE__ */ new Map(), who = /* @__PURE__ */ new Map(), cat = /* @__PURE__ */ new Map();
     let totalMs = 0;
     for (const d of days) {
       const [a, b] = dayBounds(d);
@@ -1787,6 +1947,10 @@ button.hm-c:hover{outline:1px solid var(--ink)}
         we.ms += ms;
         we.ids.add(s.feladat_id);
         who.set(wk, we);
+        const c = t && String(t.kategoria || "").trim(), ck = c ? fold(c).replace(/\s+/g, " ") : "", ce = cat.get(ck) || { name: c || "(nincs kateg\xF3ria)", ms: 0, none: !c, ids: /* @__PURE__ */ new Set() };
+        ce.ms += ms;
+        ce.ids.add(s.feladat_id);
+        cat.set(ck, ce);
       }
     }
     const set = new Set(days);
@@ -1804,7 +1968,12 @@ button.hm-c:hover{outline:1px solid var(--ink)}
       const t = byId.get(id);
       return t && t.statusz === "kesz";
     }).length }));
-    return { totalMs, per, tasks: sorted(task), who: whoOut, avgTaskMs: n ? sum / n : null, avgN: n };
+    const doneN = (ids) => [...ids].filter((id) => {
+      const t = byId.get(id);
+      return t && t.statusz === "kesz";
+    }).length;
+    const catsOut = sorted(cat).map((c) => ({ name: c.name, ms: c.ms, none: c.none, tasks: c.ids.size, done: doneN(c.ids) }));
+    return { totalMs, per, tasks: sorted(task), who: whoOut, cats: catsOut, avgTaskMs: n ? sum / n : null, avgN: n };
   }
   function timeMapModel(sessions, tasks, hist, days, now = Date.now(), cap = Infinity, detail = true) {
     const byId = new Map(tasks.map((t) => [t.id, t])), ww = workStats(sessions, tasks, days, now, cap);
@@ -1921,7 +2090,11 @@ button.hm-c:hover{outline:1px solid var(--ink)}
       findings.push(["A m\xE9rt munka leggyakrabban ", { b: `${P2(hi)}:00\u2013${P2((hi + 1) % 24)}:00` }, ` k\xF6z\xF6tt esik (a m\xE9rt id\u0151 ${Math.round(hours[hi] / ww.totalMs * 100)}%-a).`]);
     }
     const clients = ww.who.map((w) => ({ ...w, share: ww.totalMs ? w.ms / ww.totalMs : 0 }));
-    return { days: dayList, tiles, bars, hours, lead, clients, findings };
+    const cats = ww.cats.map((c) => ({ ...c, share: ww.totalMs ? c.ms / ww.totalMs : 0 }));
+    const noCat = cats.find((c) => c.none), top = cats.find((c) => !c.none);
+    if (top && ww.totalMs) findings.push(["A legt\xF6bb m\xE9rt id\u0151 a(z) ", { b: top.name }, " kateg\xF3ri\xE1ra ment (" + fmtWork(top.ms) + ", " + Math.round(top.share * 100) + "%)."]);
+    if (top && noCat && noCat.share >= 0.05) findings.push(["A m\xE9rt id\u0151 ", { b: Math.round(noCat.share * 100) + "%" }, "-a kateg\xF3ria n\xE9lk\xFCli feladatra esett \u2013 ha ezeket is besorolod, pontosabb lesz az \xF6sszk\xE9p."]);
+    return { days: dayList, tiles, bars, hours, lead, clients, cats, findings };
   }
 
   // src/timemap.js
@@ -2118,10 +2291,10 @@ button.hm-c:hover{outline:1px solid var(--ink)}
     const p = sh * 100;
     return (p > 0 && p < 1 ? "<1" : Math.round(p)) + "%";
   };
-  function drawClients(host, m, W) {
-    const rows = m.clients.slice(0, MAXCLI), narrow = W < 640, labW = narrow ? 0 : Math.min(200, Math.round(W * 0.24)), valW = narrow ? 0 : 130, x0 = labW + 8, pw = W - x0 - valW - 6;
+  function drawClients(host, m, W, o = {}) {
+    const all = o.rows || m.clients, noun = o.noun || "megb\xEDz\xF3", rows = all.slice(0, MAXCLI), narrow = W < 640, labW = narrow ? 0 : Math.min(200, Math.round(W * 0.24)), valW = narrow ? 0 : 130, x0 = labW + 8, pw = W - x0 - valW - 6;
     const pitch = narrow ? 44 : 30, bh = narrow ? 12 : 14, H = rows.length * pitch + 4, max = Math.max(...rows.map((r) => r.ms), 1);
-    const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "M\xE9rt id\u0151 megb\xEDz\xF3nk\xE9nt" });
+    const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "M\xE9rt id\u0151 " + (o.by || "megb\xEDz\xF3nk\xE9nt") });
     svg.style.height = H + "px";
     host.appendChild(svg);
     rows.forEach((r, i) => {
@@ -2137,10 +2310,11 @@ button.hm-c:hover{outline:1px solid var(--ink)}
       }
       const g = svgEl("g", {}, svg);
       svgEl("rect", { x: xs, y: top, width: w, height: bh, rx: 3, class: "m " + (r.none ? "tm-ctx" : "tm-bar") }, g);
+      if (o.color && !r.none) g.firstChild.setAttribute("style", "fill:" + o.color(r));
       svgEl("rect", { x: xs, y: y + 2, width: ps, height: pitch - 4, fill: "transparent" }, g);
       hookTip(g, [fmtWork(r.ms), r.name + " \xB7 " + pctTxt(r.share) + " a m\xE9rt id\u0151b\u0151l", `${r.tasks} feladat, ebb\u0151l ${r.done} k\xE9sz` + (r.tasks ? " \xB7 \xE1tlag " + fmtWork(r.ms / r.tasks) + " / feladat" : "")]);
     });
-    if (m.clients.length > MAXCLI) htmlEl("p", "tm-more", `+ ${m.clients.length - MAXCLI} tov\xE1bbi megb\xEDz\xF3 (a t\xE1bl\xE1zat n\xE9zetben mind l\xE1tszik)`, host);
+    if (all.length > MAXCLI) htmlEl("p", "tm-more", `+ ${all.length - MAXCLI} tov\xE1bbi ${noun} (a t\xE1bl\xE1zat n\xE9zetben mind l\xE1tszik)`, host);
   }
   function drawFindings(host, m) {
     const ul = htmlEl("ul", "tm-find", null, host);
@@ -2219,6 +2393,7 @@ button.hm-c:hover{outline:1px solid var(--ink)}
       const p = r.work / r.lead * 100;
       return [r.name, r.done ? "k\xE9sz" : "nyitott", fmtLead(r.lead), fmtWork(r.work), (p > 0 && p < 1 ? "<1" : Math.round(p)) + "%"];
     }));
+    if (m.cats.some((c) => !c.none)) mk("R\xE1ford\xEDt\xE1s kateg\xF3ri\xE1nk\xE9nt", ["Kateg\xF3ria", "Feladat", "M\xE9rt id\u0151", "Ar\xE1ny", "\xC1tlag / feladat"], m.cats.map((r) => [r.name, `${r.tasks} (k\xE9sz: ${r.done})`, fmtWork(r.ms), pctTxt(r.share), r.tasks ? fmtWork(r.ms / r.tasks) : "\u2013"]));
     if (m.clients.length) mk("R\xE1ford\xEDt\xE1s megb\xEDz\xF3nk\xE9nt", ["Megb\xEDz\xF3", "Feladat", "M\xE9rt id\u0151", "Ar\xE1ny", "\xC1tlag / feladat"], m.clients.map((r) => [r.name, `${r.tasks} (k\xE9sz: ${r.done})`, fmtWork(r.ms), pctTxt(r.share), r.tasks ? fmtWork(r.ms / r.tasks) : "\u2013"]));
     mk("Napi \xF6sszes\xEDt\xE9s", ["Nap", "Feladat", "M\xE9rt id\u0151", "Els\u0151 ind\xEDt\xE1s", "Utols\xF3 le\xE1ll\xEDt\xE1s"], m.days.map((d) => [d.day, d.nTasks + " feladat", fmtWork(d.w), hm2(d.a), d.rows.some((r) => r.segs.some((g) => g.run)) ? "folyamatban" : hm2(d.b)]));
     if (!detail) {
@@ -2329,6 +2504,7 @@ button.hm-c:hover{outline:1px solid var(--ink)}
       drawDaily(card(m.bars.some((b) => b.tasks === null) ? "Mennyit dolgoztam hetente?" : "Mennyit dolgoztam naponta?", m.bars.some((b) => b.tasks === null) ? "Egy oszlop = egy h\xE9t (h\xE9tf\u0151t\u0151l) m\xE9rt munkaideje." : "Egy oszlop = egy nap m\xE9rt munkaideje."), m, W);
       drawHours(card("Mikor dolgozom a nap folyam\xE1n?", "A m\xE9rt id\u0151 a nap \xF3r\xE1ira elosztva (helyi id\u0151)."), m, W);
     }
+    if (m.cats.some((c) => !c.none)) drawClients(card("Mennyi id\u0151t vitt el egy-egy kateg\xF3ria?", "A m\xE9rt munka megoszl\xE1sa kateg\xF3ri\xE1k szerint (hibakeres\xE9s, \xFAj fejleszt\xE9s, rendszeres, saj\xE1t). A sz\xFCrk\xE9sk\xE9k s\xE1v a kateg\xF3ria n\xE9lk\xFCli feladatokat jel\xF6li."), m, W, { rows: m.cats, noun: "kateg\xF3ria", by: "kateg\xF3ri\xE1nk\xE9nt", color: (r) => colorOf(r.name, st.cats) });
     if (m.clients.length) drawClients(card("Mennyi id\u0151t vitt el egy-egy megb\xEDz\xF3?", "A m\xE9rt munka megoszl\xE1sa megb\xEDz\xF3k szerint (az sz\xE1m\xEDt, amelyik feladaton a munkamenet futott). A sz\xFCrk\xE9sk\xE9k s\xE1v a megb\xEDz\xF3 n\xE9lk\xFCli feladatokat jel\xF6li."), m, W);
     const c2 = card("\xC1tfut\xE1si id\u0151 \xE9s t\xE9nyleges r\xE1ford\xEDt\xE1s", "Az \xE1tfut\xE1si id\u0151 a l\xE9trehoz\xE1st\xF3l az utols\xF3 lez\xE1r\xE1sig (vagy a mostig) tart, a r\xE1ford\xEDt\xE1s csak a m\xE9rt munka.");
     legend(c2, [
@@ -2582,7 +2758,7 @@ button.hm-c:hover{outline:1px solid var(--ink)}
   }
 
   // src/templates-model.js
-  var TPL_HEADER = ["id", "szoveg", "megbizo", "szabaly", "param", "elore", "ido", "aktiv", "utolso", "modositva"];
+  var TPL_HEADER = ["id", "szoveg", "megbizo", "szabaly", "param", "elore", "ido", "aktiv", "utolso", "modositva", "kategoria"];
   var RULES = {
     havi_nap: { name: "Havi: adott napon", param: { min: 1, max: 31, def: 15, label: "nap" } },
     havi_munkanap: { name: "Havi: N. munkanapon", param: { min: 1, max: 23, def: 5, label: "munkanap" } },
@@ -2686,6 +2862,7 @@ button.hm-c:hover{outline:1px solid var(--ink)}
           datum: today,
           feladat: t.szoveg,
           megbizo: t.megbizo || "",
+          kategoria: t.kategoria || "",
           hatarido: t.ido ? `${d}T${t.ido}` : d,
           statusz: "nyitott",
           letrehozva: nowStamp,
@@ -2715,6 +2892,7 @@ button.hm-c:hover{outline:1px solid var(--ink)}
       id: String(r.id || "").trim(),
       szoveg,
       megbizo: String(r.megbizo || "").replace(/\s+/g, " ").trim(),
+      kategoria: String(r.kategoria || "").replace(/\s+/g, " ").trim().slice(0, 40),
       szabaly: r.szabaly,
       param,
       elore,
@@ -3073,7 +3251,7 @@ A(z) ${mine.length} feladat a(z) \u201E${other.nev}\u201D al\xE1 ker\xFCl.`)) re
       return;
     }
     const now = stamp();
-    st.tasks.push({ id: tid, datum: todayStr(), feladat: t.szoveg, megbizo: t.megbizo || "", hatarido: t.ido ? `${due}T${t.ido}` : due, statusz: "nyitott", letrehozva: now, modositva: now, lezarva: "", tarolo: "" });
+    st.tasks.push({ id: tid, datum: todayStr(), feladat: t.szoveg, megbizo: t.megbizo || "", kategoria: t.kategoria || "", hatarido: t.ido ? `${due}T${t.ido}` : due, statusz: "nyitott", letrehozva: now, modositva: now, lezarva: "", tarolo: "" });
     queueSave();
     render();
     toast(`L\xE9trehozva: ${t.szoveg.slice(0, 60)} (hat\xE1rid\u0151 ${due.slice(5).replace("-", ".")}.)`);
@@ -3107,9 +3285,9 @@ A(z) ${mine.length} feladat a(z) \u201E${other.nev}\u201D al\xE1 ker\xFCl.`)) re
   function templateFromTask(id) {
     const t = st.tasks.find((x) => x.id === id);
     if (!t) return;
-    openTemplateForm(null, { szoveg: t.feladat, megbizo: t.megbizo || "", ido: t.hatarido && t.hatarido.length > 10 ? t.hatarido.slice(11, 16) : "16:30" });
+    openTemplateForm(null, { szoveg: t.feladat, megbizo: t.megbizo || "", kategoria: t.kategoria || "", ido: t.hatarido && t.hatarido.length > 10 ? t.hatarido.slice(11, 16) : "16:30" });
   }
-  var blank = () => ({ id: "", szoveg: "", megbizo: "", szabaly: "havi_munkanap", param: 5, elore: 0, ido: "16:30", aktiv: "igen", utolso: "", modositva: "" });
+  var blank = () => ({ id: "", szoveg: "", megbizo: "", kategoria: "", szabaly: "havi_munkanap", param: 5, elore: 0, ido: "16:30", aktiv: "igen", utolso: "", modositva: "" });
   function formHTML() {
     const cur = ui.tplEdit === "new" ? { ...blank(), ...ui.tplDraft || {} } : st.templates.find((x) => x.id === ui.tplEdit);
     if (!cur) {
@@ -3120,6 +3298,7 @@ A(z) ${mine.length} feladat a(z) \u201E${other.nev}\u201D al\xE1 ker\xFCl.`)) re
     return `<form class="tpl-form" data-id="${esc(ui.tplEdit === "new" ? "" : cur.id)}" autocomplete="off">
     <label class="f1"><span class="cap">Feladat sz\xF6vege</span><input type="text" name="szoveg" required maxlength="300" value="${esc(cur.szoveg)}" placeholder="pl. Havi sz\xE1mviteli riport #riport"></label>
     <label><span class="cap">Megb\xEDz\xF3</span><input type="text" name="megbizo" class="who-input" autocomplete="off" value="${esc(cur.megbizo)}" placeholder="kezdd el g\xE9pelni a nev\xE9t\u2026"></label>
+    <label><span class="cap">Kateg\xF3ria</span><select name="kategoria">${catOptions(cur.kategoria)}</select></label>
     <label><span class="cap">Ism\xE9tl\u0151d\xE9s</span><select name="szabaly">${Object.entries(RULES).map(([k, v]) => `<option value="${k}"${k === cur.szabaly ? " selected" : ""}>${esc(v.name)}</option>`).join("")}</select></label>
     <label class="tpl-p" data-p="n"><span class="cap">${cur.szabaly === "havi_nap" ? "A h\xF3nap h\xE1nyadik napja" : "H\xE1nyadik munkanap"}</span><input type="number" name="pn" min="1" max="${cur.szabaly === "havi_nap" ? 31 : 23}" value="${pn}"></label>
     <label class="tpl-p" data-p="w"><span class="cap">A h\xE9t napja</span><select name="pw">${WD.map((n, i) => `<option value="${i + 1}"${cur.szabaly === "heti" && +cur.param === i + 1 ? " selected" : ""}>${n}</option>`).join("")}</select></label>
@@ -3136,6 +3315,7 @@ A(z) ${mine.length} feladat a(z) \u201E${other.nev}\u201D al\xE1 ker\xFCl.`)) re
       id: f.dataset.id || "",
       szoveg: fd.get("szoveg"),
       megbizo: fd.get("megbizo"),
+      kategoria: fd.get("kategoria"),
       szabaly,
       param: szabaly === "heti" ? fd.get("pw") : fd.get("pn"),
       elore: fd.get("elore"),
@@ -3240,7 +3420,7 @@ A(z) ${mine.length} feladat a(z) \u201E${other.nev}\u201D al\xE1 ker\xFCl.`)) re
     $("#tplCount").textContent = st.templates.length ? `${st.templates.filter((t) => t.aktiv !== "nem").length} akt\xEDv / ${st.templates.length}` : "";
     const row = (t) => {
       const nx = t.aktiv === "nem" ? "" : nextDue(t, today), off = t.aktiv === "nem";
-      return `<div class="trow${off ? " off" : ""}" data-id="${esc(t.id)}"><div class="tmain"><b>${esc(t.szoveg)}</b>${t.megbizo ? `<small>${esc(t.megbizo)}</small>` : ""}${off ? "<small>sz\xFCnetel</small>" : ""}<span class="dim">${esc(describeRule(t))}</span></div>
+      return `<div class="trow${off ? " off" : ""}" data-id="${esc(t.id)}"><div class="tmain"><b>${esc(t.szoveg)}</b>${t.megbizo ? `<small>${esc(t.megbizo)}</small>` : ""}${t.kategoria ? `<small class="tcat" style="--cc:${esc(colorOf(t.kategoria, st.cats))}">${esc(t.kategoria)}</small>` : ""}${off ? "<small>sz\xFCnetel</small>" : ""}<span class="dim">${esc(describeRule(t))}</span></div>
       <span class="mono tnext" title="K\xF6vetkez\u0151 esed\xE9kess\xE9g">${off ? "\u2014" : nx ? esc(dayLabel(nx)) : "nincs 1 \xE9ven bel\xFCl"}</span>
       <span class="tact"><button type="button" class="mini" data-tact="now" title="A k\xF6vetkez\u0151 esed\xE9kess\xE9g l\xE9trehoz\xE1sa most" aria-label="L\xE9trehoz\xE1s most">\u25B6 most</button><button type="button" class="mini" data-tact="edit" title="Szerkeszt\xE9s" aria-label="Szerkeszt\xE9s">\u270E</button><button type="button" class="mini" data-tact="toggle" title="${off ? "\xDAjra akt\xEDv" : "Sz\xFCneteltet\xE9s"}" aria-label="${off ? "\xDAjra akt\xEDv" : "Sz\xFCneteltet\xE9s"}">${off ? "\u25B7" : "\u23F8"}</button><button type="button" class="mini" data-tact="del" title="T\xF6rl\xE9s" aria-label="T\xF6rl\xE9s">\u2715</button></span></div>`;
     };
@@ -3286,6 +3466,7 @@ A(z) ${mine.length} feladat a(z) \u201E${other.nev}\u201D al\xE1 ker\xFCl.`)) re
     }
     try {
       localStorage.setItem(LS_T, templatesToCSV(st.templates));
+      localStorage.setItem(LS_C, catsToCSV(st.cats));
     } catch {
     }
     try {
@@ -3304,6 +3485,10 @@ A(z) ${mine.length} feladat a(z) \u201E${other.nev}\u201D al\xE1 ker\xFCl.`)) re
       st.hist = rh ? parseHistory(rh) : [];
       const rt2 = localStorage.getItem(LS_T);
       st.templates = rt2 ? parseTemplates(rt2) : [];
+      const rc = localStorage.getItem(LS_C);
+      st.cats = rc ? parseCats(rc) : defaultCats();
+      reconcileCats(st.tasks, st.cats);
+      reconcileCats(st.templates, st.cats);
       const rs = localStorage.getItem(LS_S);
       st.sessions = rs ? parseSessions(rs).sessions : [];
     } catch {
@@ -3377,6 +3562,7 @@ A(z) ${mine.length} feladat a(z) \u201E${other.nev}\u201D al\xE1 ker\xFCl.`)) re
       st.fhH = await st.dir.getFileHandle(HIST_FILE, { create: true });
       st.fhS = await st.dir.getFileHandle(SESS_FILE, { create: true });
       st.fhT = await st.dir.getFileHandle(TPL_FILE, { create: true });
+      st.fhC = await st.dir.getFileHandle(CAT_FILE, { create: true });
       const file = await st.fh.getFile();
       st.lastMod = file.lastModified;
       const raw = await decodeFile(file);
@@ -3414,6 +3600,10 @@ A(z) ${mine.length} feladat a(z) \u201E${other.nev}\u201D al\xE1 ker\xFCl.`)) re
       const rawT = await decodeFile(fileT);
       if (rawT.trim()) await dailyBackup(rawT, "sablonok");
       mergeTemplatesInto(st.templates, parseTemplates(rawT), st.deletedT);
+      const fileC = await st.fhC.getFile();
+      st.lastModC = fileC.lastModified;
+      const rawC = await decodeFile(fileC), diskC = rawC.trim() ? parseCats(rawC) : null;
+      if (rawC.trim()) await dailyBackup(rawC, "kategoriak");
       const off = getOffline();
       if (off) {
         mergeInto(st.tasks, disk, st.deleted);
@@ -3423,18 +3613,23 @@ A(z) ${mine.length} feladat a(z) \u201E${other.nev}\u201D al\xE1 ker\xFCl.`)) re
         st.people = diskP || seedPeople(disk);
       }
       const rec = reconcilePeople(st.tasks, st.people);
+      if (off) mergeCatsInto(st.cats, diskC || [], st.deletedC);
+      else st.cats = diskC || defaultCats();
+      const recC = reconcileCats(st.tasks, st.cats), recCT = reconcileCats(st.templates, st.cats);
       st.mode = "folder";
       resetSnap();
       render();
       persistLocal();
-      const needT = off || !raw.trim() || rec.renamed > 0 || raw !== toCSV(st.tasks).slice(1);
+      const needT = off || !raw.trim() || rec.renamed > 0 || recC.renamed > 0 || raw !== toCSV(st.tasks).slice(1);
       const needP = off || !diskP || rec.added.length > 0 || rawP !== peopleToCSV(st.people).slice(1);
+      const needC = off || !diskC || recC.added.length > 0 || recCT.added.length > 0 || rawC !== catsToCSV(st.cats).slice(1);
+      if (needC) st.dirtyC = true;
       if (needT) st.dirty = true;
       if (needP) st.dirtyP = true;
       if (rawH !== histToCSV(st.hist).slice(1)) st.dirtyH = true;
       if (!st.sessBlocked && rawS !== sessionsToCSV(st.sessions).slice(1)) st.dirtyS = true;
-      if ((rawT.trim() || st.templates.length) && rawT !== templatesToCSV(st.templates).slice(1)) st.dirtyT = true;
-      if (needT || needP || st.dirtyH || st.dirtyS || st.dirtyT) await flush();
+      if ((rawT.trim() || st.templates.length) && (recCT.renamed > 0 || rawT !== templatesToCSV(st.templates).slice(1))) st.dirtyT = true;
+      if (needT || needP || st.dirtyH || st.dirtyS || st.dirtyT || st.dirtyC) await flush();
       else st.savedAt = /* @__PURE__ */ new Date();
       const msg = [];
       if (kind === "v1" || kind === "v0") msg.push("A CSV \xE1talak\xEDtva az \xFAj szerkezetre. Az eredeti a \u201Ementesek\u201D mapp\xE1ban van.");
@@ -3489,6 +3684,7 @@ A(z) ${mine.length} feladat a(z) \u201E${other.nev}\u201D al\xE1 ker\xFCl.`)) re
       if (!st.sessBlocked) st.dirtyS = true;
     } else if (kind === "h") st.dirtyH = true;
     else if (kind === "t") st.dirtyT = true;
+    else if (kind === "c") st.dirtyC = true;
     else st.dirty = true;
     persistLocal();
     if (st.mode !== "folder") setOffline(true);
@@ -3519,7 +3715,7 @@ A(z) ${mine.length} feladat a(z) \u201E${other.nev}\u201D al\xE1 ker\xFCl.`)) re
     st.err = null;
     renderStatus();
     try {
-      while (st.dirty || st.dirtyP || st.dirtyH || st.dirtyS || st.dirtyT) {
+      while (st.dirty || st.dirtyP || st.dirtyH || st.dirtyS || st.dirtyT || st.dirtyC) {
         if (st.dirtyP) await flushAux("P", (raw) => mergePeopleInto(st.people, parsePeople(raw), st.deletedP), () => peopleToCSV(st.people));
         if (st.dirtyH) await flushAux("H", (raw) => mergeHistory(st.hist, parseHistory(raw)), () => histToCSV(st.hist));
         if (st.dirtyS) {
@@ -3531,6 +3727,7 @@ A(z) ${mine.length} feladat a(z) \u201E${other.nev}\u201D al\xE1 ker\xFCl.`)) re
           announceSessions();
           if (changed) render();
         }
+        if (st.dirtyC) await flushAux("C", (raw) => mergeCatsInto(st.cats, parseCats(raw), st.deletedC), () => catsToCSV(st.cats));
         if (st.dirtyT) await flushAux("T", (raw) => mergeTemplatesInto(st.templates, parseTemplates(raw), st.deletedT), () => templatesToCSV(st.templates));
         if (st.dirty) {
           st.dirty = false;
@@ -3559,6 +3756,7 @@ A(z) ${mine.length} feladat a(z) \u201E${other.nev}\u201D al\xE1 ker\xFCl.`)) re
       st.dirtyH = true;
       st.dirtyS = !st.sessBlocked;
       st.dirtyT = true;
+      st.dirtyC = true;
       st.err = e;
       if (e && e.name === "NotAllowedError") st.mode = "needperm";
       else st.retryTimer = setTimeout(flush, 15e3);
@@ -3599,7 +3797,7 @@ A(z) ${mine.length} feladat a(z) \u201E${other.nev}\u201D al\xE1 ker\xFCl.`)) re
     }
   }
   async function checkExternal() {
-    if (st.mode !== "folder" || st.dirty || st.dirtyP || st.dirtyH || st.dirtyS || st.dirtyT || st.saving || st.editing || ov.pEdit != null || !st.fh) return;
+    if (st.mode !== "folder" || st.dirty || st.dirtyP || st.dirtyH || st.dirtyS || st.dirtyT || st.dirtyC || st.saving || st.editing || ov.pEdit != null || !st.fh) return;
     try {
       let changed = false;
       const f = await st.fh.getFile();
@@ -3660,15 +3858,30 @@ A(z) ${mine.length} feladat a(z) \u201E${other.nev}\u201D al\xE1 ker\xFCl.`)) re
           }
         }
       }
+      if (st.fhC) {
+        const fC = await st.fhC.getFile();
+        if (fC.lastModified !== st.lastModC) {
+          st.lastModC = fC.lastModified;
+          const rawC = await decodeFile(fC);
+          if (rawC.trim()) {
+            st.cats = parseCats(rawC);
+            st.deletedC.clear();
+            changed = true;
+          }
+        }
+      }
       if (!changed) return;
       const rec = reconcilePeople(st.tasks, st.people);
+      const recC = reconcileCats(st.tasks, st.cats), recCT = reconcileCats(st.templates, st.cats);
+      if (recC.added.length || recCT.added.length) st.dirtyC = true;
+      if (recCT.renamed) st.dirtyT = true;
       resetSnap();
       if (rec.added.length) st.dirtyP = true;
-      if (rec.renamed) st.dirty = true;
+      if (rec.renamed || recC.renamed) st.dirty = true;
       render();
       persistLocal();
       toast("A f\xE1jl id\u0151k\xF6zben v\xE1ltozott \u2013 friss\xEDtettem.");
-      if (st.dirty || st.dirtyP || st.dirtyS || st.dirtyT) {
+      if (st.dirty || st.dirtyP || st.dirtyS || st.dirtyT || st.dirtyC) {
         renderStatus();
         st.saveTimer = setTimeout(flush, 300);
       }
@@ -4133,6 +4346,7 @@ A(z) ${mine.length} feladat a(z) \u201E${other.nev}\u201D al\xE1 ker\xFCl.`)) re
     renderList();
     renderHeat();
     renderTemplates();
+    renderCategories();
     renderSummary();
     renderJournal();
   }
@@ -4147,6 +4361,267 @@ A(z) ${mine.length} feladat a(z) \u201E${other.nev}\u201D al\xE1 ker\xFCl.`)) re
       el.classList.add("flash");
       if (!noScroll) el.scrollIntoView({ block: "nearest" });
     }
+  }
+
+  // src/categories.js
+  var activeCats = () => st.cats.filter((c) => c.aktiv !== "nem");
+  function createCategory(name, color) {
+    const n = normCat(name);
+    if (!n) return null;
+    const have = findCat(n, st.cats);
+    if (have) {
+      if (have.aktiv === "nem") {
+        have.aktiv = "igen";
+        queueSave("c");
+      }
+      return have;
+    }
+    const c = { nev: n, szin: PALETTE.includes(color) ? color : nextColor(st.cats), aktiv: "igen" };
+    st.cats.push(c);
+    st.deletedC.delete(ckey(n));
+    queueSave("c");
+    return c;
+  }
+  function setCategory(id, name) {
+    const t = st.tasks.find((x) => x.id === id);
+    if (!t) return;
+    const n = normCat(name);
+    if ((t.kategoria || "") === n) return;
+    t.kategoria = n;
+    t.modositva = stamp();
+    queueSave();
+    render();
+  }
+  function renameCategory(oldName, newName) {
+    const n = normCat(newName), c = findCat(oldName, st.cats);
+    if (!c || !n || n === c.nev) return false;
+    const other = findCat(n, st.cats);
+    if (other && other !== c) {
+      toast("Ilyen nev\u0171 kateg\xF3ria m\xE1r van.");
+      return false;
+    }
+    const old = c.nev, ts = stamp();
+    let np = 0;
+    for (const t of st.tasks) if (ckey(t.kategoria) === ckey(old)) {
+      t.kategoria = n;
+      t.modositva = ts;
+    }
+    for (const t of st.templates) if (ckey(t.kategoria) === ckey(old)) {
+      t.kategoria = n;
+      t.modositva = ts;
+      np++;
+    }
+    c.nev = n;
+    if (ui.cat === ckey(old)) ui.cat = ckey(n);
+    queueSave();
+    queueSave("c");
+    if (np) queueSave("t");
+    render();
+    return true;
+  }
+  function recolorCategory(name, color) {
+    const c = findCat(name, st.cats);
+    if (!c || !PALETTE.includes(color) || c.szin === color) return;
+    c.szin = color;
+    queueSave("c");
+    render();
+  }
+  function toggleCategory(name) {
+    const c = findCat(name, st.cats);
+    if (!c) return;
+    c.aktiv = c.aktiv === "nem" ? "igen" : "nem";
+    queueSave("c");
+    render();
+  }
+  function deleteCategory(name) {
+    const c = findCat(name, st.cats);
+    if (!c) return;
+    const used = st.tasks.some((t) => ckey(t.kategoria) === ckey(c.nev)) || st.templates.some((t) => ckey(t.kategoria) === ckey(c.nev));
+    if (used) {
+      toast("Haszn\xE1latban l\xE9v\u0151 kateg\xF3ria nem t\xF6r\xF6lhet\u0151 \u2013 elrejtheted.");
+      return;
+    }
+    st.cats = st.cats.filter((x) => x !== c);
+    st.deletedC.add(ckey(c.nev));
+    if (ui.cat === ckey(c.nev)) ui.cat = "all";
+    queueSave("c");
+    render();
+  }
+  function catChip(t) {
+    const c = findCat(t.kategoria, st.cats);
+    if (!c) return t.kategoria ? `<button type="button" class="chip cat" data-act="cat" style="--cc:${colorOf("", [])}" title="Kateg\xF3ria m\xF3dos\xEDt\xE1sa">${esc(t.kategoria)}</button>` : '<button type="button" class="chip cat none" data-act="cat" title="Kateg\xF3ria megad\xE1sa">+ kateg\xF3ria</button>';
+    return `<button type="button" class="chip cat" data-act="cat" style="--cc:${esc(c.szin)}" title="Kateg\xF3ria: ${esc(c.nev)} \u2013 kattints a m\xF3dos\xEDt\xE1shoz">${esc(c.nev)}</button>`;
+  }
+  function catOptions(cur) {
+    const k = ckey(cur), list = st.cats.filter((c) => c.aktiv !== "nem" || ckey(c.nev) === k);
+    return `<option value="">\u2013 nincs \u2013</option>` + list.map((c) => `<option value="${esc(c.nev)}"${ckey(c.nev) === k ? " selected" : ""}>${esc(c.nev)}</option>`).join("");
+  }
+  var menu = null;
+  function closeCatMenu() {
+    if (menu) {
+      menu.remove();
+      menu = null;
+    }
+    ui.catMenu = null;
+  }
+  function menuHTML(target, startNew) {
+    const cur = target.id ? (st.tasks.find((x) => x.id === target.id) || {}).kategoria : ui.newCat;
+    const k = ckey(cur), items = activeCats().concat(st.cats.filter((c) => c.aktiv === "nem" && ckey(c.nev) === k));
+    const sw = (col) => `<label class="cm-sw" style="--cc:${col}"><input type="radio" name="szin" value="${col}"${col === nextColor(st.cats) ? " checked" : ""}><i></i></label>`;
+    return (startNew ? "" : items.map((c) => `<button type="button" class="cm-item${ckey(c.nev) === k ? " on" : ""}" data-cm="pick" data-name="${esc(c.nev)}" style="--cc:${esc(c.szin)}"><i></i>${esc(c.nev)}</button>`).join("") + (k ? '<button type="button" class="cm-item none" data-cm="pick" data-name="">Kateg\xF3ria n\xE9lk\xFCl</button>' : "") + '<button type="button" class="cm-item add" data-cm="new">+ \xDAj kateg\xF3ria\u2026</button>') + `<form class="cm-new" data-cm="form"${startNew ? "" : " hidden"}><input type="text" name="nev" maxlength="40" placeholder="\xDAj kateg\xF3ria neve" autocomplete="off" aria-label="\xDAj kateg\xF3ria neve"><div class="cm-sws">${PALETTE.map(sw).join("")}</div><button type="submit" class="mini ok">L\xE9trehoz\xE1s</button></form>`;
+  }
+  function openCatMenu(anchor, target, startNew) {
+    const same = menu && menu.dataset.for === (target.id || "#new");
+    closeCatMenu();
+    if (same && !startNew) return;
+    menu = document.createElement("div");
+    menu.id = "catMenu";
+    menu.className = "catmenu";
+    menu.dataset.for = target.id || "#new";
+    menu.setAttribute("role", "menu");
+    menu.innerHTML = menuHTML(target, startNew);
+    document.body.appendChild(menu);
+    ui.catMenu = target;
+    const r = anchor.getBoundingClientRect(), w = menu.offsetWidth, h = menu.offsetHeight;
+    const sx = scrollX, sy = scrollY;
+    menu.style.left = sx + Math.max(6, Math.min(r.left, innerWidth - w - 6)) + "px";
+    menu.style.top = sy + (r.bottom + h + 8 > innerHeight && r.top - h - 4 > 0 ? r.top - h - 4 : r.bottom + 4) + "px";
+    const inp = menu.querySelector(".cm-new:not([hidden]) input");
+    if (inp) inp.focus();
+  }
+  function applyPick(target, name) {
+    if (target.id) setCategory(target.id, name);
+    else {
+      ui.newCat = normCat(name);
+      renderCatPick();
+    }
+  }
+  document.addEventListener("click", (e) => {
+    if (!menu) return;
+    const b = e.target.closest("#catMenu [data-cm]");
+    if (!b) {
+      if (!e.target.closest('[data-act="cat"], [data-catpick="more"]')) closeCatMenu();
+      return;
+    }
+    const target = ui.catMenu;
+    if (b.dataset.cm === "pick") {
+      closeCatMenu();
+      applyPick(target, b.dataset.name);
+    } else if (b.dataset.cm === "new") {
+      menu.querySelector(".cm-new").hidden = false;
+      menu.querySelectorAll(".cm-item").forEach((x) => {
+        x.hidden = true;
+      });
+      menu.querySelector(".cm-new input").focus();
+    }
+  });
+  document.addEventListener("submit", (e) => {
+    const f = e.target.closest && e.target.closest("#catMenu .cm-new");
+    if (!f) return;
+    e.preventDefault();
+    const fd = new FormData(f), c = createCategory(fd.get("nev"), fd.get("szin"));
+    if (!c) {
+      f.querySelector("input").focus();
+      return;
+    }
+    const target = ui.catMenu;
+    closeCatMenu();
+    applyPick(target, c.nev);
+    render();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && menu) closeCatMenu();
+  });
+  function renderCatPick() {
+    const host = $("#catPick");
+    if (!host) return;
+    const k = ckey(ui.newCat), cs = activeCats();
+    if (k && !findCat(ui.newCat, st.cats)) ui.newCat = "";
+    host.innerHTML = cs.map((c) => `<button type="button" class="cpill${ckey(c.nev) === k ? " on" : ""}" data-catpick="${esc(c.nev)}" style="--cc:${esc(c.szin)}" aria-pressed="${ckey(c.nev) === k}">${esc(c.nev)}</button>`).join("") + '<button type="button" class="cpill more" data-catpick="more" title="\xDAj kateg\xF3ria felv\xE9tele" aria-label="\xDAj kateg\xF3ria">+</button>';
+  }
+  function pickClick(btn) {
+    if (btn.dataset.catpick === "more") {
+      openCatMenu(btn, { id: "" }, true);
+      return;
+    }
+    ui.newCat = ckey(ui.newCat) === ckey(btn.dataset.catpick) ? "" : btn.dataset.catpick;
+    renderCatPick();
+  }
+  function renderCatFilter() {
+    const sel = $("#catFilter");
+    if (!sel) return;
+    const counts = catCounts(st.tasks), used = (c) => c.aktiv !== "nem" || counts.get(ckey(c.nev));
+    const opts = [["all", "Minden kateg\xF3ria"], ["none", `Kateg\xF3ria n\xE9lk\xFCl (${counts.get("") || 0})`], ...st.cats.filter(used).map((c) => [ckey(c.nev), `${c.nev} (${counts.get(ckey(c.nev)) || 0})`])];
+    const key = JSON.stringify(opts);
+    if (sel.dataset.key !== key && document.activeElement !== sel) {
+      sel.dataset.key = key;
+      sel.innerHTML = opts.map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join("");
+    }
+    if (![...sel.options].some((o) => o.value === ui.cat)) ui.cat = "all";
+    if (sel.value !== ui.cat) sel.value = ui.cat;
+  }
+  function setCatPanel(on) {
+    ov.cat = on;
+    try {
+      localStorage.setItem(LS_CATP, on ? "1" : "0");
+    } catch {
+    }
+    renderCategories(true);
+    if (on) $("#catp").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+  var lastKey3 = "";
+  function renderPanel(force) {
+    $("#btnCat").textContent = `Kateg\xF3ri\xE1k (${activeCats().length})`;
+    $("#btnCat").setAttribute("aria-pressed", String(ov.cat));
+    const box = $("#catp");
+    box.hidden = !ov.cat;
+    if (!ov.cat) {
+      lastKey3 = "";
+      return;
+    }
+    if (!force && box.contains(document.activeElement) && document.activeElement.tagName === "INPUT") return;
+    const counts = catCounts(st.tasks), key = JSON.stringify([st.cats, [...counts], st.templates.map((t) => t.kategoria)]);
+    if (!force && key === lastKey3) return;
+    lastKey3 = key;
+    const tplN = (k) => st.templates.filter((t) => ckey(t.kategoria) === k).length;
+    $("#catpBody").innerHTML = st.cats.map((c) => {
+      const k = ckey(c.nev), n = counts.get(k) || 0, off = c.aktiv === "nem";
+      return `<div class="crow${off ? " off" : ""}" data-name="${esc(c.nev)}">
+      <span class="cr-sws" role="radiogroup" aria-label="Sz\xEDn">${PALETTE.map((col) => `<button type="button" class="cr-sw${col === c.szin ? " on" : ""}" data-ca="color" data-color="${col}" style="--cc:${col}" title="Sz\xEDn" aria-label="Sz\xEDn: ${col}" aria-pressed="${col === c.szin}"></button>`).join("")}</span>
+      <input type="text" class="cr-name" value="${esc(c.nev)}" maxlength="40" data-ca="name" aria-label="Kateg\xF3ria neve" style="--cc:${esc(c.szin)}">
+      <span class="mono cr-n" title="Feladatok sz\xE1ma (a T\xE1rol\xF3 n\xE9lk\xFCl)">${n} feladat${tplN(k) ? ` \xB7 ${tplN(k)} sablon` : ""}</span>
+      <span class="cr-act"><button type="button" class="mini" data-ca="toggle" title="${off ? "\xDAjra felk\xEDn\xE1lja a v\xE1laszt\xF3ban" : "Nem k\xEDn\xE1lja fel \xFAj besorol\xE1shoz; a megl\xE9v\u0151k megmaradnak"}">${off ? "megjelen\xEDt" : "elrejt"}</button><button type="button" class="mini danger" data-ca="del" ${n || tplN(k) ? "disabled" : ""} title="${n || tplN(k) ? "Haszn\xE1latban van \u2013 nem t\xF6r\xF6lhet\u0151" : "T\xF6rl\xE9s"}">\xD7</button></span></div>`;
+    }).join("") + `<form class="crow cnew" data-ca="newform"><span class="cr-sws">${PALETTE.map((col) => `<label class="cm-sw" style="--cc:${col}"><input type="radio" name="szin" value="${col}"${col === nextColor(st.cats) ? " checked" : ""}><i></i></label>`).join("")}</span><input type="text" name="nev" class="cr-name" maxlength="40" placeholder="+ \xDAj kateg\xF3ria neve" autocomplete="off" aria-label="\xDAj kateg\xF3ria neve"><button type="submit" class="mini ok">Felv\xE9tel</button></form>`;
+  }
+  function panelClick(e) {
+    const b = e.target.closest("[data-ca]");
+    if (!b) return;
+    const row = b.closest(".crow"), name = row && row.dataset.name;
+    if (b.dataset.ca === "color") recolorCategory(name, b.dataset.color);
+    else if (b.dataset.ca === "toggle") toggleCategory(name);
+    else if (b.dataset.ca === "del") deleteCategory(name);
+  }
+  function panelChange(e) {
+    const i = e.target.closest('[data-ca="name"]');
+    if (!i) return;
+    const name = i.closest(".crow").dataset.name;
+    if (!renameCategory(name, i.value)) i.value = name;
+  }
+  function panelSubmit(e) {
+    const f = e.target.closest('[data-ca="newform"]');
+    if (!f) return;
+    e.preventDefault();
+    const fd = new FormData(f), c = createCategory(fd.get("nev"), fd.get("szin"));
+    if (c) {
+      render();
+      renderCategories(true);
+      f.querySelector("input[name=nev]") && $("#catpBody input[name=nev]").focus();
+    } else f.querySelector("input[name=nev]").focus();
+  }
+  function renderCategories(force) {
+    renderCatFilter();
+    renderCatPick();
+    renderPanel(force);
   }
 
   // src/park.js
@@ -4240,7 +4715,7 @@ A(z) ${mine.length} feladat a(z) \u201E${other.nev}\u201D al\xE1 ker\xFCl.`)) re
     const cls = "task" + (done ? " done" : "") + (di && !done ? " st-" + di.state : "") + (working ? " working" : "");
     return `<li class="${cls}" data-id="${esc(t.id)}">
     <input type="checkbox" class="chk" data-act="toggle" ${done ? "checked" : ""} aria-label="K\xE9sz">
-    <div class="body" title="${esc(tip)}"><span class="txt">${fmtText(t.feladat, terms)}</span>${done ? spentChip(t, now, wm) : ""}${working ? `<span class="chip wk" data-lt title="Folyamatban l\xE9v\u0151 munkamenet">${fmtHMS(durMs(act, now, capOf(live.gap)))}</span>` : ""}${t.megbizo ? `<button type="button" class="chip who" data-act="who" data-who="${esc(t.megbizo)}" title="Megb\xEDz\xF3 \u2013 kattint\xE1sra sz\u0171r\xE9s">${ICON_USER}${hl(t.megbizo, terms.filter((x) => x[0] !== "@" && x[0] !== "#"))}</button>` : ""}${cmt ? `<span class="cmt" title="${esc(fmtWhen(cmt.idopont))}${cmt.regi === "szunet" ? " \xB7 sz\xFCnetn\xE9l" : ""}">\u{1F4AC} ${esc(clip(cmt.uj, 160))}</span>` : ""}</div>
+    <div class="body" title="${esc(tip)}"><span class="txt">${fmtText(t.feladat, terms)}</span>${catChip(t)}${done ? spentChip(t, now, wm) : ""}${working ? `<span class="chip wk" data-lt title="Folyamatban l\xE9v\u0151 munkamenet">${fmtHMS(durMs(act, now, capOf(live.gap)))}</span>` : ""}${t.megbizo ? `<button type="button" class="chip who" data-act="who" data-who="${esc(t.megbizo)}" title="Megb\xEDz\xF3 \u2013 kattint\xE1sra sz\u0171r\xE9s">${ICON_USER}${hl(t.megbizo, terms.filter((x) => x[0] !== "@" && x[0] !== "#"))}</button>` : ""}${cmt ? `<span class="cmt" title="${esc(fmtWhen(cmt.idopont))}${cmt.regi === "szunet" ? " \xB7 sz\xFCnetn\xE9l" : ""}">\u{1F4AC} ${esc(clip(cmt.uj, 160))}</span>` : ""}</div>
     ${di ? `<span class="chip dl ${di.state}" title="Hat\xE1rid\u0151: ${esc(t.hatarido.replace("T", " "))}">${ICON_CLOCK}${esc(di.label)}</span>` : ""}
     <span class="acts">${done ? "" : working ? `<button type="button" class="icon go-b on" data-act="pause" title="Sz\xFCneteltet\xE9s" aria-label="Sz\xFCneteltet\xE9s">${ICON_PAUSE}</button>` : `<button type="button" class="icon go-b" data-act="start" title="Munka ind\xEDt\xE1sa" aria-label="Munka ind\xEDt\xE1sa">${ICON_PLAY}</button>`}${noteBtn(t)}<button type="button" class="icon tpl-b" data-act="mktpl" title="Sablon k\xE9sz\xEDt\xE9se ebb\u0151l (ism\xE9tl\u0151d\u0151 feladat)" aria-label="Sablon k\xE9sz\xEDt\xE9se">\u21BB</button>${histBtn(t.id)}<button type="button" class="icon" data-act="edit" title="Szerkeszt\xE9s" aria-label="Szerkeszt\xE9s">\u270E</button></span></li>`;
   }
@@ -4261,8 +4736,10 @@ A(z) ${mine.length} feladat a(z) \u201E${other.nev}\u201D al\xE1 ker\xFCl.`)) re
     <textarea name="feladat" rows="2" aria-label="Feladat">${esc(t.feladat)}</textarea>
     ${isParked(t) ? `<div class="edit-grid pk">
       <input type="text" name="megbizo" class="who-input" autocomplete="off" value="${esc(t.megbizo)}" placeholder="Megb\xEDz\xF3" aria-label="Megb\xEDz\xF3">
+      <select name="kategoria" aria-label="Kateg\xF3ria">${catOptions(t.kategoria)}</select>
     </div>` : `<div class="edit-grid">
       <input type="text" name="megbizo" class="who-input" autocomplete="off" value="${esc(t.megbizo)}" placeholder="Megb\xEDz\xF3" aria-label="Megb\xEDz\xF3">
+      <select name="kategoria" aria-label="Kateg\xF3ria">${catOptions(t.kategoria)}</select>
       <input type="datetime-local" name="hatarido" value="${esc(t.hatarido.length > 10 ? t.hatarido : "")}" aria-label="Hat\xE1rid\u0151">
       <input type="date" name="datum" value="${esc(t.datum)}" aria-label="D\xE1tum" required>
     </div>`}
@@ -4291,7 +4768,7 @@ A(z) ${mine.length} feladat a(z) \u201E${other.nev}\u201D al\xE1 ker\xFCl.`)) re
       if (isDone(t)) dn[t.datum] = (dn[t.datum] || 0) + 1;
     });
     const today = todayStr(), curW = weekKeyOf(today), curM = curW.slice(0, 7);
-    const forced = terms.length > 0 || ui.status !== "all" || ui.period !== "all";
+    const forced = terms.length > 0 || ui.status !== "all" || ui.period !== "all" || ui.cat !== "all";
     const editDay = st.editing ? (st.tasks.find((x) => x.id === st.editing) || {}).datum : null;
     const isOpen = (ds) => forced || ds === editDay || (ui.dayState.has(ds) ? ui.dayState.get(ds) : ds === today || cnt[ds] > (dn[ds] || 0));
     const wm = workTotals(st.sessions, now, capOf(live.gap)), cm = commentMap(st.hist);
@@ -4385,8 +4862,10 @@ A(z) ${mine.length} feladat a(z) \u201E${other.nev}\u201D al\xE1 ker\xFCl.`)) re
     ui.search = "";
     ui.status = "all";
     ui.period = "all";
+    ui.cat = "all";
     $("#q").value = "";
     $("#period").value = "all";
+    $("#catFilter").value = "all";
     syncSeg();
   }
   var syncSeg = () => document.querySelectorAll("#segStatus button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.s === ui.status)));
@@ -4595,6 +5074,7 @@ A(z) ${mine.length} feladat a(z) \u201E${other.nev}\u201D al\xE1 ker\xFCl.`)) re
       datum: park ? todayStr() : normDate($("#fDate").value) || todayStr(),
       feladat: text,
       megbizo: who,
+      kategoria: ui.newCat || "",
       hatarido: park ? "" : normDeadline($("#fDue").value),
       statusz: "nyitott",
       letrehozva: now,
@@ -4619,6 +5099,7 @@ A(z) ${mine.length} feladat a(z) \u201E${other.nev}\u201D al\xE1 ker\xFCl.`)) re
     if (!$("#fKeep").checked) {
       $("#fWho").value = "";
       markUnknown($("#fWho"));
+      ui.newCat = "";
     }
     if (park) {
       setPark(false);
@@ -4630,6 +5111,22 @@ A(z) ${mine.length} feladat a(z) \u201E${other.nev}\u201D al\xE1 ker\xFCl.`)) re
     $("#fText").focus();
   });
   $("#fPark").addEventListener("change", (e) => setPark(e.target.checked));
+  $("#catPick").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-catpick]");
+    if (b) pickClick(b);
+  });
+  $("#catFilter").addEventListener("change", (e) => {
+    ui.cat = e.target.value;
+    renderList();
+  });
+  $("#btnCat").addEventListener("click", () => setCatPanel(!ov.cat));
+  $("#catpClose").addEventListener("click", () => setCatPanel(false));
+  $("#catpBody").addEventListener("click", panelClick);
+  $("#catpBody").addEventListener("change", panelChange);
+  $("#catpBody").addEventListener("submit", panelSubmit);
+  $("#catpBody").addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && e.target.dataset.ca === "name") e.target.blur();
+  });
   $("#fDate").addEventListener("change", () => {
     st.dateTouched = $("#fDate").value !== todayStr();
   });
@@ -4905,6 +5402,9 @@ Biztosan \xFAj megb\xEDz\xF3t veszel fel: \u201E${n}\u201D?`)) return;
         case "mktpl":
           templateFromTask(id);
           break;
+        case "cat":
+          openCatMenu(b, { id });
+          break;
         case "topark":
           sendToPark(id);
           break;
@@ -4965,6 +5465,7 @@ Biztosan \xFAj megb\xEDz\xF3t veszel fel: \u201E${n}\u201D?`)) return;
       updateTask(id, {
         feladat: text,
         megbizo: who,
+        kategoria: String(fd.get("kategoria") || ""),
         hatarido: normDeadline(fd.get("hatarido")),
         datum: normDate(fd.get("datum")) || t.datum
       });

@@ -2,7 +2,7 @@
 
 import { dstr, fmtAgo, fmtLeft, toMs } from './util.js';
 
-export const HEADER = ['id','datum','feladat','megbizo','hatarido','statusz','letrehozva','modositva','lezarva','tarolo'];
+export const HEADER = ['id','datum','feladat','megbizo','hatarido','statusz','letrehozva','modositva','lezarva','tarolo','kategoria'];
 
 // Tároló: nem ütemezett feladat – nincs határideje, nem számít bele a statisztikába, nem szerepel a napi listában
 export const isParked = t => t.tarolo === 'igen';

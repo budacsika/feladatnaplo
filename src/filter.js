@@ -1,5 +1,6 @@
 // Szűrés, keresés-kiemelés, szövegformázás
 import { esc, ui } from './state.js';
+import { ckey } from './categories-model.js';
 import { TAG_RE, extractTags } from './tasks.js';
 import { dstr, fold, todayStr } from './util.js';
 
@@ -8,6 +9,7 @@ export const queryTerms = () => fold(ui.search).split(/\s+/).filter(Boolean);
 
 export function matches(t, terms){
   if (ui.status !== 'all' && t.statusz !== ui.status) return false;
+  if (ui.cat !== 'all') { const k = ckey(t.kategoria); if (ui.cat === 'none' ? k : k !== ui.cat) return false; }
   if (ui.period !== 'all') {
     let from = todayStr();
     if (ui.period !== 'today') { const d = new Date(); d.setDate(d.getDate() - (+ui.period - 1)); from = dstr(d); }

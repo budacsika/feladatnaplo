@@ -34,7 +34,7 @@ assert.strictEqual(r.tasks[0].id, 'tmw95rxd30coo', 'azonosító megmarad');
 const semi = pasted.replace(/\t/g, ';');
 r = parse(semi); assert.strictEqual(r.tasks.length, 8); assert.strictEqual(r.kind, 'v1');
 const out = toCSV(r.tasks);
-assert(out.startsWith('﻿id;datum;feladat;megbizo;hatarido;statusz;letrehozva;modositva;lezarva;tarolo\r\n'));
+assert(out.startsWith('﻿id;datum;feladat;megbizo;hatarido;statusz;letrehozva;modositva;lezarva;tarolo;kategoria\r\n'));
 const r2 = parse(out.replace(/^﻿/, ''));
 assert.strictEqual(r2.kind, 'v2'); assert.deepStrictEqual(r2.tasks, r.tasks, 'körbejárás azonos');
 assert.strictEqual(toCSV(r2.tasks), out, 'stabil sorosítás → nincs felesleges újraírás');
@@ -55,8 +55,8 @@ r = parse(legacy); assert.strictEqual(r.kind, 'v0'); assert.strictEqual(r.tasks.
 assert.strictEqual(r.tasks[1].feladat, 'Havi ütemterv átnézése, Larával egyeztetés');
 
 // 3) körbejárás nehéz tartalommal
-const src = [{ id:'a1', datum:'2026-11-09', feladat:'Idézet "benne"; pontosvessző\nés sortörés – őűáé #riport', statusz:'nyitott', megbizo:'Nagy "Peti" Á.', hatarido:'2026-11-10T16:00', letrehozva:'2026-11-09T11:55:12', modositva:'2026-11-09T11:55:12', lezarva:'', tarolo:'' },
-             { id:'a2', datum:'2026-11-08', feladat:'Sima', statusz:'kesz', megbizo:'', hatarido:'2026-11-08', letrehozva:'', modositva:'', lezarva:'2026-11-08T09:00:00', tarolo:'' }];
+const src = [{ id:'a1', datum:'2026-11-09', feladat:'Idézet "benne"; pontosvessző\nés sortörés – őűáé #riport', statusz:'nyitott', megbizo:'Nagy "Peti" Á.', hatarido:'2026-11-10T16:00', letrehozva:'2026-11-09T11:55:12', modositva:'2026-11-09T11:55:12', lezarva:'', tarolo:'', kategoria:'Új fejlesztés' },
+             { id:'a2', datum:'2026-11-08', feladat:'Sima', statusz:'kesz', megbizo:'', hatarido:'2026-11-08', letrehozva:'', modositva:'', lezarva:'2026-11-08T09:00:00', tarolo:'', kategoria:'' }];
 const csv = toCSV(src);
 assert.deepStrictEqual(parse(csv.replace(/^﻿/, '')).tasks, src);
 
@@ -203,11 +203,11 @@ console.log('Minden pure teszt rendben ✔');
 // ---- Tároló (v2.5) ----
 {
   const mk = (id, extra = {}) => ({ id, datum:'2026-11-09', feladat:'Feladat ' + id, megbizo:'Lara', hatarido:'', statusz:'nyitott', letrehozva:'2026-11-09T09:00:00', modositva:'2026-11-09T09:00:00', lezarva:'', tarolo:'', ...extra });
-  assert(HEADER.includes('tarolo') && HEADER[HEADER.length - 1] === 'tarolo', 'új oszlop a fejléc végén');
+  assert(HEADER.includes('tarolo') && HEADER.includes('kategoria') && HEADER.indexOf('tarolo') > HEADER.indexOf('lezarva'), 'a tarolo és a kategoria oszlop a fejléc végén');
   // CSV körút
   const list = [mk('a'), mk('b', { tarolo:'igen', feladat:'Táblakapcsolatok felderítése #db' })];
   const csv = toCSV(list);
-  assert(/;igen\r\n/.test(csv), 'tarolo=igen a CSV-ben');
+  assert(/;igen;\r\n/.test(csv), 'tarolo=igen a CSV-ben');
   const back = parse(csv);
   assert.strictEqual(back.kind, 'v2'); assert.strictEqual(back.tasks.length, 2);
   assert.strictEqual(back.tasks[1].tarolo, 'igen'); assert.strictEqual(back.tasks[0].tarolo, '');

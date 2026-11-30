@@ -4,10 +4,11 @@ import { detectDelimiter, parseCSV, rowsToTasks, toCSV } from './csv.js';
 import { histToCSV, mergeHistory, parseHistory } from './history.js';
 import { mergeSessions, parseSessions, sessionsToCSV } from './worktime.js';
 import { mergeTemplatesInto, parseTemplates, templatesToCSV } from './templates-model.js';
+import { catsToCSV, defaultCats, mergeCatsInto, parseCats, reconcileCats } from './categories-model.js';
 import { generateDue } from './templates.js';
 import { mergePeopleInto, parsePeople, peopleToCSV, reconcilePeople, seedPeople } from './people-model.js';
 import { render } from './render.js';
-import { BACKUP_DIR, BACKUP_KEEP, DB_NAME, FILE_NAME, HIST_FILE, LS, LS_H, LS_OFF, LS_P, LS_S, LS_T, PEOPLE_FILE, SESS_FILE, STORE, TPL_FILE, ov, st } from './state.js';
+import { BACKUP_DIR, BACKUP_KEEP, CAT_FILE, DB_NAME, FILE_NAME, HIST_FILE, LS, LS_H, LS_C, LS_OFF, LS_P, LS_S, LS_T, PEOPLE_FILE, SESS_FILE, STORE, TPL_FILE, ov, st } from './state.js';
 import { renderStatus, toast } from './status.js';
 import { mergeInto } from './tasks.js';
 import { pad, todayStr } from './util.js';
@@ -23,7 +24,7 @@ export const idbSet = async (k, v) => { const db = await idb(); return new Promi
 export const persistLocal = () => {
   try { localStorage.setItem(LS, toCSV(st.tasks)); localStorage.setItem(LS_P, peopleToCSV(st.people)); } catch {}
   try { localStorage.setItem(LS_H, histToCSV(st.hist)); } catch {}   // külön: ha a napló miatt betelne a tár, a feladatok ettől még mentődnek
-  try { localStorage.setItem(LS_T, templatesToCSV(st.templates)); } catch {}
+  try { localStorage.setItem(LS_T, templatesToCSV(st.templates)); localStorage.setItem(LS_C, catsToCSV(st.cats)); } catch {}
   try { localStorage.setItem(LS_S, sessionsToCSV(st.sessions)); } catch {}   // a futó munkamenet is: oldalfrissítés / összeomlás után innen áll helyre
 };
 
@@ -34,6 +35,8 @@ export const loadMirror = () => {
     reconcilePeople(st.tasks, st.people);
     const rh = localStorage.getItem(LS_H); st.hist = rh ? parseHistory(rh) : [];
     const rt = localStorage.getItem(LS_T); st.templates = rt ? parseTemplates(rt) : [];
+    const rc = localStorage.getItem(LS_C); st.cats = rc ? parseCats(rc) : defaultCats();
+    reconcileCats(st.tasks, st.cats); reconcileCats(st.templates, st.cats);
     const rs = localStorage.getItem(LS_S); st.sessions = rs ? parseSessions(rs).sessions : [];
   } catch {}
   resetSnap();
@@ -87,6 +90,7 @@ export async function openFolder(){
     st.fhH = await st.dir.getFileHandle(HIST_FILE, { create:true });
     st.fhS = await st.dir.getFileHandle(SESS_FILE, { create:true });
     st.fhT = await st.dir.getFileHandle(TPL_FILE, { create:true });
+    st.fhC = await st.dir.getFileHandle(CAT_FILE, { create:true });
     const file = await st.fh.getFile();
     st.lastMod = file.lastModified;
     const raw = await decodeFile(file);
@@ -120,21 +124,29 @@ export async function openFolder(){
     const rawT = await decodeFile(fileT);
     if (rawT.trim()) await dailyBackup(rawT, 'sablonok');
     mergeTemplatesInto(st.templates, parseTemplates(rawT), st.deletedT);     // a sablonok is unióval egyesülnek (azonosító szerint)
+    const fileC = await st.fhC.getFile();
+    st.lastModC = fileC.lastModified;
+    const rawC = await decodeFile(fileC), diskC = rawC.trim() ? parseCats(rawC) : null;
+    if (rawC.trim()) await dailyBackup(rawC, 'kategoriak');
     const off = getOffline();
     if (off) { mergeInto(st.tasks, disk, st.deleted); mergePeopleInto(st.people, diskP || [], st.deletedP); }
     else { st.tasks = disk; st.people = diskP || seedPeople(disk); }
     const rec = reconcilePeople(st.tasks, st.people);                      // írásmód-egységesítés, hiányzó nevek felvétele
+    if (off) mergeCatsInto(st.cats, diskC || [], st.deletedC); else st.cats = diskC || defaultCats();
+    const recC = reconcileCats(st.tasks, st.cats), recCT = reconcileCats(st.templates, st.cats);   // a kategóriák írásmódja egységes, a hiányzó nevek felkerülnek a listára
     st.mode = 'folder';
     resetSnap();                                                           // a betöltött állapot az új alapállapot (nem módosítás)
     render(); persistLocal();
-    const needT = off || !raw.trim() || rec.renamed > 0 || raw !== toCSV(st.tasks).slice(1);
+    const needT = off || !raw.trim() || rec.renamed > 0 || recC.renamed > 0 || raw !== toCSV(st.tasks).slice(1);
     const needP = off || !diskP || rec.added.length > 0 || rawP !== peopleToCSV(st.people).slice(1);
+    const needC = off || !diskC || recC.added.length > 0 || recCT.added.length > 0 || rawC !== catsToCSV(st.cats).slice(1);
+    if (needC) st.dirtyC = true;
     if (needT) st.dirty = true;
     if (needP) st.dirtyP = true;
     if (rawH !== histToCSV(st.hist).slice(1)) st.dirtyH = true;
     if (!st.sessBlocked && rawS !== sessionsToCSV(st.sessions).slice(1)) st.dirtyS = true;
-    if ((rawT.trim() || st.templates.length) && rawT !== templatesToCSV(st.templates).slice(1)) st.dirtyT = true;
-    if (needT || needP || st.dirtyH || st.dirtyS || st.dirtyT) await flush(); else st.savedAt = new Date();
+    if ((rawT.trim() || st.templates.length) && (recCT.renamed > 0 || rawT !== templatesToCSV(st.templates).slice(1))) st.dirtyT = true;
+    if (needT || needP || st.dirtyH || st.dirtyS || st.dirtyT || st.dirtyC) await flush(); else st.savedAt = new Date();
     const msg = [];
     if (kind === 'v1' || kind === 'v0') msg.push('A CSV átalakítva az új szerkezetre. Az eredeti a „mentesek” mappában van.');
     if (st.sessBlocked) msg.push('A munkamenetek.csv ismeretlen formátumú, nem írom felül. Az időmérés addig csak a böngészőben tárolódik.');
@@ -166,7 +178,7 @@ export async function reconnect(){
 
 export function queueSave(kind){                                              // kind: 'p' = csak a megbízók listája, 's' = csak a munkamenetek, 'h' = csak az előzmények, 't' = csak a sablonok
   logChanges();                                                               // mi változott a feladatokban → előzmény-események
-  if (kind === 'p') st.dirtyP = true; else if (kind === 's') { if (!st.sessBlocked) st.dirtyS = true; } else if (kind === 'h') st.dirtyH = true; else if (kind === 't') st.dirtyT = true; else st.dirty = true;
+  if (kind === 'p') st.dirtyP = true; else if (kind === 's') { if (!st.sessBlocked) st.dirtyS = true; } else if (kind === 'h') st.dirtyH = true; else if (kind === 't') st.dirtyT = true; else if (kind === 'c') st.dirtyC = true; else st.dirty = true;
   persistLocal();
   if (st.mode !== 'folder') setOffline(true);
   renderStatus();
@@ -187,7 +199,7 @@ export async function flush(){
   if (st.mode !== 'folder' || st.saving) { renderStatus(); return; }
   st.saving = true; st.err = null; renderStatus();
   try {
-    while (st.dirty || st.dirtyP || st.dirtyH || st.dirtyS || st.dirtyT) {
+    while (st.dirty || st.dirtyP || st.dirtyH || st.dirtyS || st.dirtyT || st.dirtyC) {
       if (st.dirtyP) await flushAux('P', raw => mergePeopleInto(st.people, parsePeople(raw), st.deletedP), () => peopleToCSV(st.people));   // előbb a megbízók,
       if (st.dirtyH) await flushAux('H', raw => mergeHistory(st.hist, parseHistory(raw)), () => histToCSV(st.hist));                         // az előzmények (csak bővülnek),
       if (st.dirtyS) {                                                      // munkamenetek: lezárt sor erősebb a nyitottnál; két nyitott közül a későbbi marad aktív
@@ -196,6 +208,7 @@ export async function flush(){
         announceSessions();                                                 // a többi fül azonnal átveszi (BroadcastChannel; hiánya nem baj, fókuszkor úgyis egyesít)
         if (changed) render();
       }
+      if (st.dirtyC) await flushAux('C', raw => mergeCatsInto(st.cats, parseCats(raw), st.deletedC), () => catsToCSV(st.cats));
       if (st.dirtyT) await flushAux('T', raw => mergeTemplatesInto(st.templates, parseTemplates(raw), st.deletedT), () => templatesToCSV(st.templates));
       if (st.dirty) {
         st.dirty = false;
@@ -212,7 +225,7 @@ export async function flush(){
     }
     st.savedAt = new Date(); setOffline(false);
   } catch (e) {
-    st.dirty = true; st.dirtyP = true; st.dirtyH = true; st.dirtyS = !st.sessBlocked; st.dirtyT = true; st.err = e;
+    st.dirty = true; st.dirtyP = true; st.dirtyH = true; st.dirtyS = !st.sessBlocked; st.dirtyT = true; st.dirtyC = true; st.err = e;
     if (e && e.name === 'NotAllowedError') st.mode = 'needperm';
     else st.retryTimer = setTimeout(flush, 15000);
   } finally { st.saving = false; renderStatus(); }
@@ -242,7 +255,7 @@ export async function syncSessions(){
 }
 
 export async function checkExternal(){
-  if (st.mode !== 'folder' || st.dirty || st.dirtyP || st.dirtyH || st.dirtyS || st.dirtyT || st.saving || st.editing || ov.pEdit != null || !st.fh) return;
+  if (st.mode !== 'folder' || st.dirty || st.dirtyP || st.dirtyH || st.dirtyS || st.dirtyT || st.dirtyC || st.saving || st.editing || ov.pEdit != null || !st.fh) return;
   try {
     let changed = false;
     const f = await st.fh.getFile();
@@ -281,13 +294,24 @@ export async function checkExternal(){
         if (mergeTemplatesInto(st.templates, parseTemplates(rawT), st.deletedT)) { changed = true; if (rawT !== templatesToCSV(st.templates).slice(1)) st.dirtyT = true; }
       }
     }
+    if (st.fhC) {
+      const fC = await st.fhC.getFile();
+      if (fC.lastModified !== st.lastModC) {
+        st.lastModC = fC.lastModified;
+        const rawC = await decodeFile(fC);
+        if (rawC.trim()) { st.cats = parseCats(rawC); st.deletedC.clear(); changed = true; }
+      }
+    }
     if (!changed) return;
     const rec = reconcilePeople(st.tasks, st.people);
+    const recC = reconcileCats(st.tasks, st.cats), recCT = reconcileCats(st.templates, st.cats);
+    if (recC.added.length || recCT.added.length) st.dirtyC = true;
+    if (recCT.renamed) st.dirtyT = true;
     resetSnap();
     if (rec.added.length) st.dirtyP = true;
-    if (rec.renamed) st.dirty = true;
+    if (rec.renamed || recC.renamed) st.dirty = true;
     render(); persistLocal();
     toast('A fájl időközben változott – frissítettem.');
-    if (st.dirty || st.dirtyP || st.dirtyS || st.dirtyT) { renderStatus(); st.saveTimer = setTimeout(flush, 300); }
+    if (st.dirty || st.dirtyP || st.dirtyS || st.dirtyT || st.dirtyC) { renderStatus(); st.saveTimer = setTimeout(flush, 300); }
   } catch {}
 }
