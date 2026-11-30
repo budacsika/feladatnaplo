@@ -41,7 +41,7 @@ Frissítéskor elég a `feladatnaplo.html` fájlt lecserélni, az adatok a CSV-k
 - Visszamenőleges besoroláshoz: a „Minden kategória” szűrő „Kategória nélkül (n)” értéke csak a besorolatlan feladatokat mutatja, és besoroláskor a sor kikerül a listából.
 - A „Kategóriák” panelen átnevezhető (a feladatok és sablonok követik), átszínezhető (8 színből), elrejthető (az új besoroláshoz nem kínálja fel, a meglévők megmaradnak) és – ha nincs használatban – törölhető.
 - A sablonból generált feladat örökli a sablon kategóriáját.
-- Munkaidő-térkép: „Mennyi időt vitt el egy-egy kategória?” kártya (és táblázat), a kategória színével; a „Mit látunk” rész jelzi, ha a mért idő jelentős része még kategória nélküli.
+- Munkaidő-térkép: „Mennyi időt vitt el egy-egy kategória?” kártya (és táblázat), a kategória színével; a „Mit látunk” rész jelzi, ha a mért idő jelentős része még kategória nélküli. Széles kijelzőn (900 px felett) a kategória- és a megbízó-kártya egymás mellett áll.
 
 **Megbízók**
 - Külön lista (`megbizok.csv`), elgépelés-védő automatikus kiegészítéssel: ismeretlen név nem rögzíthető véletlenül, a hasonló nevet felajánlja
@@ -191,6 +191,7 @@ Az adatfájlok (`*.csv`, `mentesek/`) a `.gitignore` miatt nem kerülnek verzió
 
 | Verzió | Újdonság |
 |---|---|
+| 2.17.1 | Munkaidő-térkép: a kategória- és a megbízó-kártya széles kijelzőn egymás mellett (két oszlop), keskenyen egymás alatt |
 | 2.17.0 | Összefoglaló: kategóriák szerinti bontás a szövegben, a sorokon a kategória neve, új `kategoria` oszlop a CSV-ben |
 | 2.16.0 | Kategóriák: hibakeresés / új fejlesztés / rendszeres + saját, színes címke a soron, gyors besorolás, szűrő (kategória nélkül is), Kategóriák panel, kategória a sablonokon, ráfordítás kategóriánként a munkaidő-térképen; új fájl: `kategoriak.csv`, új `kategoria` oszlop |
 | 2.15.1 | Napló: a feladatonkénti összképben a feladat összes jegyzete látszik (a más napiak halványan, dátummal); a kiválasztott feladat napváltáskor és lezárva is választható marad |
