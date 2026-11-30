@@ -361,6 +361,7 @@ console.log('Minden pure teszt rendben ✔');
   const r = taskRollup([T, T2], hist, ms, '2026-11-23');
   assert.deepStrictEqual(r.map(x => x.id), ['m1', 'x9'], 'csak a mért (≥30 mp) vagy jegyzetes feladat szerepel; a mért idő szerint rendezve');
   assert.deepStrictEqual(r[0].notes.map(n => n.text), ['Mantis #1234 lezárva', 'levelek átnézve', 'szünet: telefon'], 'jegyzetek időrendben, csak az adott napról');
+  assert.deepStrictEqual(r[0].all.map(n => [n.text, n.day]), [['Mantis #1234 lezárva', true], ['levelek átnézve', true], ['szünet: telefon', true], ['másnapi', false]], 'all: a feladat összes jegyzete, a napiak jelölve');
   assert.strictEqual(r[0].notes[2].pause, true); assert.strictEqual(r[0].ms, 30 * 60e3);
   assert.strictEqual(r[1].name, 'Régi törölt'); assert.strictEqual(r[1].gone, true, 'törölt feladat neve az előzményekből');
   assert.deepStrictEqual(taskRollup([T], [], new Map(), '2026-11-23'), [], 'üres nap');

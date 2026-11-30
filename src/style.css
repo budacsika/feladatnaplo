@@ -460,8 +460,9 @@ button.hm-c:hover{outline:1px solid var(--ink)}
 .jtask.gone{opacity:.6}
 .jth{display:flex;flex-wrap:wrap;gap:2px 14px;align-items:baseline;justify-content:space-between} .jth b{font-weight:600;font-size:12.5px} .jth .mono{color:var(--cyan);font-size:11px;white-space:nowrap}
 .jnotes{list-style:none;margin:4px 0 0;padding:0}
-.jnotes li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;padding:2px 0;font-size:12.5px;color:var(--ink)}
-.jnotes time{font:11px var(--mono);color:var(--muted);padding-top:1px} .jnotes small{color:var(--gold);font-size:10px;letter-spacing:.08em;text-transform:uppercase}
+.jnotes li{display:grid;grid-template-columns:88px minmax(0,1fr);gap:8px;padding:2px 0;font-size:12.5px;color:var(--ink)}
+.jnotes li.oth{opacity:.62}
+.jnotes time{white-space:nowrap;font:11px var(--mono);color:var(--muted);padding-top:1px} .jnotes small{color:var(--gold);font-size:10px;letter-spacing:.08em;text-transform:uppercase}
 @media (max-width:620px){ .jnote input[type=time]{flex:1 1 112px} .jnote .mini{flex:1 1 100%;padding:9px} }
 
 /* megjegyzések */

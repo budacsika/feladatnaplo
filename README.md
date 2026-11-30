@@ -73,7 +73,7 @@ Frissítéskor elég a `feladatnaplo.html` fájlt lecserélni, az adatok a CSV-k
 - Feladatonkénti idővonal: a sor végén az óra ikonra kattintva a feladat alatt kinyílik a története (pl. `11.09. 09:12 Létrehozva`, `11.09. 10:35 Határidő: … → …`, `11.09. 14:20 Lezárva`). A Tárolóban lévő tételeknél is működik.
 - Napi napló: a „Napló" gombbal megnyíló panel egy nap összes eseményét mutatja időrendben (a törölt feladatokét is), ‹ › gombokkal és dátumválasztóval lapozható.
 - Jegyzet a naplóból: a Napló tetején feladatot választasz (alapból az éppen mért), beírod a jegyzetet (max. 300 karakter), és Enterrel vagy a „Jegyzet" gombbal felviszed. Az időbélyeg a most; a mellette lévő időmezővel az éppen megnyitott nap tetszőleges (nem jövőbeli) időpontjára is felvehető, így utólag is pótolható. A jegyzet a feladathoz kötődik (a feladat sorában és előzményeiben is látszik), és a `tortenet.csv`-be kerül.
-- „Feladatonként" összkép a Naplóban: minden feladat, amin aznap volt mért idő vagy jegyzet, a mért idővel és a napi jegyzetek időrendi listájával. Így egy ismétlődő gyűjtő-feladat (pl. „Emailek, Mantis check") 30 perce mellett látszik, hogy az 5 részfeladat volt.
+- „Feladatonként" összkép a Naplóban: minden feladat, amin aznap volt mért idő vagy jegyzet, a mért idővel és a feladathoz valaha írt összes jegyzet időrendi listájával (az adott napiak normál, a más napiak halványabb betűvel, dátummal; a fejlécben „2 jegyzet ma · 5 összesen”). Így egy ismétlődő gyűjtő-feladat (pl. „Emailek, Mantis check") 30 perce mellett látszik, hogy az 5 részfeladat volt.
 - A naplózás előtt felvett feladatoknál a létrehozás és a lezárás ideje a feladat saját időbélyegeiből látszik (halványabban). A külső módosítások (pl. Excelből szerkesztett CSV) nem számítanak a program saját változtatásának, ezért nem kerülnek a naplóba.
 - Több gép / fájl között azonosító szerinti unióval egyesül, így nem vész el esemény.
 - A napló nem kerül a nyomtatásba.
@@ -181,6 +181,7 @@ Az adatfájlok (`*.csv`, `mentesek/`) a `.gitignore` miatt nem kerülnek verzió
 
 | Verzió | Újdonság |
 |---|---|
+| 2.15.1 | Napló: a feladatonkénti összképben a feladat összes jegyzete látszik (a más napiak halványan, dátummal); a kiválasztott feladat napváltáskor és lezárva is választható marad |
 | 2.15.0 | Napló: jegyzet felvétele a feladathoz időbélyeggel (utólagos időponttal is), feladatonkénti napi összkép mért idővel és jegyzetekkel |
 | 2.14.0 | Sablonok (ismétlődő feladatok: havi / heti / napi szabályok, munkanap-számítás, előre-létrehozás, `sablonok.csv`); ráfordítás megbízónként a munkaidő-térképen; Összefoglaló export (szöveg, vágólap, Excel-barát CSV); határidő-értesítések (🔔) |
 | 2.13.1 | Hőtérkép-sáv: a hónapcímke már nem szélesíti az oszlopot, az oszlopközök egyformák |

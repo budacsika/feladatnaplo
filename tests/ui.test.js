@@ -975,7 +975,10 @@ tmw95vmnn709k;2026.11.09;Admin felhasználót létre kell hozni magamnak.;nyitot
   const prevTxt = await page.$eval('#journalBody', e => e.textContent);
   assert(prevTxt.includes('tegnapi pótlás') && prevTxt.includes('16:40'), 'előző napon látszik: ' + prevTxt.slice(0, 200));
   await page.click('#jNext'); await sleep(200);
-  assert(!(await page.$eval('#journalBody', e => e.textContent)).includes('tegnapi pótlás'), 'a mai napon nem');
+  assert(!(await page.$eval('#journalBody .jl', e => e.textContent)).includes('tegnapi pótlás'), 'a mai nap időrendjében nem szerepel');
+  const oth = await page.$$eval('#journalBody .jnotes li.oth', ls => ls.map(l => l.textContent));
+  assert(oth.some(t => t.includes('tegnapi pótlás') && /\d\d\.\d\d\. 16:40/.test(t)), 'a feladat összes jegyzete látszik: a másik napi halványan, dátummal: ' + JSON.stringify(oth));
+  assert(await page.$$eval('#journalBody .jth .mono', hs => hs.some(h => /\d+ jegyzet ma · \d+ összesen/.test(h.textContent))), 'a fejlécben: ma / összesen');
   await (await page.$('#journal')).screenshot({ path: path.resolve(OUT, 'shot-journal-notes.png') });
   await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2 }); await sleep(300);
   const jw = await page.evaluate(() => { const W = innerWidth + 1; return { bad: [...document.querySelectorAll('#journal, #jNote, #jNote > *, #journalBody, .jtask')].filter(e => e.getBoundingClientRect().right > W).map(e => e.id || e.tagName), sw: document.documentElement.scrollWidth, iw: innerWidth }; });

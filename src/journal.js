@@ -1,5 +1,5 @@
 // Napló: egy nap eseményei időrendben, feladatonkénti összkép (mért idő + jegyzetek) és gyors jegyzet-felvitel időbélyeggel
-import { clip, journalDay, taskRollup } from './history.js';
+import { clip, fmtWhen, journalDay, taskRollup } from './history.js';
 import { addComment } from './notes.js';
 import { $, LS_JRN, esc, isDone, live, ov, st, ui } from './state.js';
 import { workStats } from './stats.js';
@@ -19,6 +19,7 @@ function taskGroups(day, ev, msBy){
   add('Ezen a napon dolgoztál rajta', [...msBy].filter(([, ms]) => ms >= 30e3).sort((a, b) => b[1] - a[1]).map(([id]) => id));
   add('Ezen a napon érintett', ev.map(x => x.id));
   add('Nyitott feladatok', st.tasks.filter(t => !isDone(t) && !isParked(t)).sort((a, b) => (b.letrehozva || b.datum).localeCompare(a.letrehozva || a.datum)).slice(0, 80).map(t => t.id));
+  add('Legutóbb választott', [ui.jTask]);                                   // a kiválasztott feladat napot váltva (és lezárva is) elérhető marad
   return groups;
 }
 
@@ -46,8 +47,8 @@ export function renderJournal(){
   const roll = taskRollup(st.tasks, st.hist, msBy, day);
   $('#jCount').textContent = ev.length ? `${ev.length} esemény` : '';
   const rollHTML = roll.length ? `<div class="jsum"><div class="cap">Feladatonként</div>${roll.map(r => `<div class="jtask${r.gone ? ' gone' : ''}">
-      <div class="jth"><b>${esc(clip(r.name, 120))}</b><span class="mono">${[r.ms >= 30e3 ? fmtWork(r.ms) + ' mérve' : '', r.notes.length ? r.notes.length + ' jegyzet' : ''].filter(Boolean).join(' · ')}</span></div>
-      ${r.notes.length ? `<ol class="jnotes">${r.notes.map(n => `<li><time>${esc(n.at.slice(11, 16))}</time><span>${n.pause ? '<small>szünet oka</small> ' : ''}${esc(n.text)}</span></li>`).join('')}</ol>` : ''}</div>`).join('')}</div>` : '';
+      <div class="jth"><b>${esc(clip(r.name, 120))}</b><span class="mono">${[r.ms >= 30e3 ? fmtWork(r.ms) + ' mérve' : '', r.notes.length ? r.notes.length + ' jegyzet ma' : '', r.all.length > r.notes.length ? r.all.length + ' összesen' : ''].filter(Boolean).join(' · ')}</span></div>
+      ${r.all.length ? `<ol class="jnotes">${r.all.map(n => `<li${n.day ? '' : ' class="oth"'}><time>${esc(n.day ? n.at.slice(11, 16) : fmtWhen(n.at))}</time><span>${n.pause ? '<small>szünet oka</small> ' : ''}${esc(n.text)}</span></li>`).join('')}</ol>` : ''}</div>`).join('')}</div>` : '';
   $('#journalBody').innerHTML = rollHTML + (ev.length
     ? `<div class="cap jlh">Időrend</div><ol class="jl">${ev.map(x => `<li${x.old || x.gone ? ` class="${x.old ? 'old' : ''}${x.gone ? ' gone' : ''}"` : ''}><time>${esc(x.at.slice(11, 16))}</time><span class="jt">${esc(x.text)}</span><span class="jx">${esc(clip(x.task, 90))}</span></li>`).join('')}</ol>`
     : `<div class="empty sm">${day === todayStr() ? 'Ma még nincs rögzített esemény.' : 'Ezen a napon nincs rögzített esemény.'}</div>`);

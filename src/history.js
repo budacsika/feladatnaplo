@@ -129,15 +129,17 @@ function lastText(evs){
   return '';
 }
 
-// Egy nap feladatonkénti összképe: a mért idő (msBy: feladat → ms) és a napra eső megjegyzések időrendben.
-// Csak az a feladat szerepel, amelyiken volt mért idő (fél percnél több) vagy megjegyzés. Sorrend: több mért idő, több megjegyzés, név.
+// Egy nap feladatonkénti összképe: a mért idő (msBy: feladat → ms), a napra eső megjegyzések (notes) és a feladat összes megjegyzése (all, a napiakat is beleértve, a napiak day: true jelzéssel), időrendben.
+// Csak az a feladat szerepel, amelyiken ezen a napon volt mért idő (fél percnél több) vagy megjegyzés. Sorrend: több mért idő, több megjegyzés, név.
 export function taskRollup(tasks, hist, msBy, day){
   const byId = new Map(tasks.map(t => [t.id, t])), rows = new Map(), names = new Map();
   for (const e of hist) if (e.feladat) { if (e.mezo === 'letrehozva' || e.mezo === 'feladat' || e.mezo === 'visszaallitva') names.set(e.feladat, e.uj); else if (e.mezo === 'torolve' && !names.has(e.feladat)) names.set(e.feladat, e.regi); }
-  const row = id => { let r = rows.get(id); if (!r) { const t = byId.get(id); rows.set(id, r = { id, name: t ? t.feladat : (names.get(id) || '(törölt feladat)'), ms: msBy.get(id) || 0, notes: [], gone: !t }); } return r; };
+  const row = id => { let r = rows.get(id); if (!r) { const t = byId.get(id); rows.set(id, r = { id, name: t ? t.feladat : (names.get(id) || '(törölt feladat)'), ms: msBy.get(id) || 0, notes: [], all: [], gone: !t }); } return r; };
   for (const [id, ms] of msBy) if (ms >= 30e3) row(id);
-  for (const e of hist) if (e.mezo === 'megjegyzes' && str(e.uj).trim() && str(e.idopont).slice(0, 10) === day) row(e.feladat).notes.push({ at: e.idopont, text: str(e.uj), pause: e.regi === 'szunet' });
-  for (const r of rows.values()) r.notes.sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
+  for (const e of hist) if (e.mezo === 'megjegyzes' && str(e.uj).trim() && str(e.idopont).slice(0, 10) === day) row(e.feladat).notes.push({ at: e.idopont, text: str(e.uj), pause: e.regi === 'szunet', day: true });
+  for (const e of hist) if (e.mezo === 'megjegyzes' && str(e.uj).trim() && rows.has(e.feladat)) rows.get(e.feladat).all.push({ at: e.idopont, text: str(e.uj), pause: e.regi === 'szunet', day: str(e.idopont).slice(0, 10) === day });
+  const byAt = (a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0);
+  for (const r of rows.values()) { r.notes.sort(byAt); r.all.sort(byAt); }
   return [...rows.values()].sort((a, b) => b.ms - a.ms || b.notes.length - a.notes.length || a.name.localeCompare(b.name, 'hu'));
 }
 
