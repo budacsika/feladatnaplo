@@ -1,7 +1,7 @@
 // Sablonok (ismétlődő feladatok): a sablonokból esedékes feladatok létrehozása és a Sablonok panel
 import { resolveWho } from './autocomplete.js';
-import { catOptions } from './categories.js';
-import { colorOf } from './categories-model.js';
+import { catOptions, catTip } from './categories.js';
+import { findCat } from './categories-model.js';
 import { render } from './render.js';
 import { $, LS_TPL, esc, ov, st, ui } from './state.js';
 import { toast } from './status.js';
@@ -136,7 +136,7 @@ export function renderTemplates(force){
   $('#tplCount').textContent = st.templates.length ? `${st.templates.filter(t => t.aktiv !== 'nem').length} aktív / ${st.templates.length}` : '';
   const row = t => {
     const nx = t.aktiv === 'nem' ? '' : nextDue(t, today), off = t.aktiv === 'nem';
-    return `<div class="trow${off ? ' off' : ''}" data-id="${esc(t.id)}"><div class="tmain"><b>${esc(t.szoveg)}</b>${t.megbizo ? `<small>${esc(t.megbizo)}</small>` : ''}${t.kategoria ? `<small class="tcat" style="--cc:${esc(colorOf(t.kategoria, st.cats))}">${esc(t.kategoria)}</small>` : ''}${off ? '<small>szünetel</small>' : ''}<span class="dim">${esc(describeRule(t))}</span></div>
+    return `<div class="trow${off ? ' off' : ''}" data-id="${esc(t.id)}"><div class="tmain"><b>${esc(t.szoveg)}</b>${t.megbizo ? `<small>${esc(t.megbizo)}</small>` : ''}${t.kategoria ? `<small class="tcat" title="${esc(catTip(findCat(t.kategoria, st.cats)) || t.kategoria)}" style="--cc:${esc((findCat(t.kategoria, st.cats) || { szin: '#9fb3c4' }).szin)}">${esc(t.kategoria)}</small>` : ''}${off ? '<small>szünetel</small>' : ''}<span class="dim">${esc(describeRule(t))}</span></div>
       <span class="mono tnext" title="Következő esedékesség">${off ? '—' : nx ? esc(dayLabel(nx)) : 'nincs 1 éven belül'}</span>
       <span class="tact"><button type="button" class="mini" data-tact="now" title="A következő esedékesség létrehozása most" aria-label="Létrehozás most">▶ most</button><button type="button" class="mini" data-tact="edit" title="Szerkesztés" aria-label="Szerkesztés">✎</button><button type="button" class="mini" data-tact="toggle" title="${off ? 'Újra aktív' : 'Szüneteltetés'}" aria-label="${off ? 'Újra aktív' : 'Szüneteltetés'}">${off ? '▷' : '⏸'}</button><button type="button" class="mini" data-tact="del" title="Törlés" aria-label="Törlés">✕</button></span></div>`;
   };

@@ -611,3 +611,7 @@ button.hm-c:hover{outline:1px solid var(--ink)}
 }
 @media print{ .catmenu,.cmd-cat,#catp,#catFilter{display:none!important} }
 .cm-new[hidden],.cm-item[hidden]{display:none}
+.cr-desc{grid-column:1 / -1;min-width:0;font-size:12px;color:var(--muted)}
+.cr-desc::placeholder{color:var(--dim)}
+.crow.cnew .cr-n:empty{display:none} .crow.cnew{grid-template-columns:minmax(190px,auto) minmax(140px,1fr) auto}
+@media (max-width:620px){ .crow.cnew{grid-template-columns:minmax(0,1fr) auto} }

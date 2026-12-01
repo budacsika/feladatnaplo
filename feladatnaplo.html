@@ -618,6 +618,10 @@ button.hm-c:hover{outline:1px solid var(--ink)}
 }
 @media print{ .catmenu,.cmd-cat,#catp,#catFilter{display:none!important} }
 .cm-new[hidden],.cm-item[hidden]{display:none}
+.cr-desc{grid-column:1 / -1;min-width:0;font-size:12px;color:var(--muted)}
+.cr-desc::placeholder{color:var(--dim)}
+.crow.cnew .cr-n:empty{display:none} .crow.cnew{grid-template-columns:minmax(190px,auto) minmax(140px,1fr) auto}
+@media (max-width:620px){ .crow.cnew{grid-template-columns:minmax(0,1fr) auto} }
 </style>
 </head>
 <body>
@@ -780,7 +784,7 @@ button.hm-c:hover{outline:1px solid var(--ink)}
 'use strict';
 (() => {
   // src/state.js
-  var VERSION = true ? "2.17.1" : "dev";
+  var VERSION = true ? "2.18.0" : "dev";
   var FILE_NAME = "feladatnaplo.csv";
   var BACKUP_DIR = "mentesek";
   var BACKUP_KEEP = 60;
@@ -1182,13 +1186,26 @@ button.hm-c:hover{outline:1px solid var(--ink)}
   // src/categories-model.js
   var normCat = (s) => String(s || "").replace(/\s+/g, " ").trim().slice(0, 40);
   var ckey = (s) => fold(normCat(s));
-  var CAT_HEADER = ["nev", "szin", "aktiv"];
+  var CAT_HEADER = ["nev", "szin", "aktiv", "leiras"];
+  var MAX_DESC = 240;
+  var normDesc = (s) => String(s || "").replace(/\s+/g, " ").trim().slice(0, MAX_DESC);
+  var SEED_RAW = {
+    "hibakeres\xE9s": "Konkr\xE9t hib\xE1k felder\xEDt\xE9se.",
+    "\xFAj fejleszt\xE9s": "\xDAj fejleszt\xE9sekkel kapcsolatos teend\u0151k.",
+    "\xFAj fejleszt\xE9sek": "\xDAj fejleszt\xE9sekkel kapcsolatos teend\u0151k.",
+    "napi teend\u0151k": "Napi feladatok, jelent\xE9sek, e-mail \xE9s feladatok rendez\xE9se, dokument\xE1l\xE1s, eseti IT k\xE9r\xE9sek/feladatok elv\xE9gz\xE9se.",
+    "support": "P\xE9nzt\xE1ri ter\xFCleten dolgoz\xF3knak eseti seg\xEDts\xE9gny\xFAjt\xE1s.",
+    "meeting": "Megbesz\xE9l\xE9sek, egyeztet\xE9sek.",
+    "rendszeres": "Rendszeresen ism\xE9tl\u0151d\u0151 feladatok."
+  };
+  var SEED = Object.fromEntries(Object.entries(SEED_RAW).map(([k, v]) => [ckey(k), v]));
+  var seedDesc = (name) => SEED[ckey(name)] || "";
   var PALETTE = ["#ff7a59", "#3ddc97", "#6aa8ff", "#a88bff", "#ffc233", "#ff7ac6", "#35e0ff", "#9fb3c4"];
   var FALLBACK = "#9fb3c4";
   var defaultCats = () => [
-    { nev: "Hibakeres\xE9s", szin: PALETTE[0], aktiv: "igen" },
-    { nev: "\xDAj fejleszt\xE9s", szin: PALETTE[1], aktiv: "igen" },
-    { nev: "Rendszeres", szin: PALETTE[2], aktiv: "igen" }
+    { nev: "Hibakeres\xE9s", szin: PALETTE[0], aktiv: "igen", leiras: seedDesc("Hibakeres\xE9s") },
+    { nev: "\xDAj fejleszt\xE9s", szin: PALETTE[1], aktiv: "igen", leiras: seedDesc("\xDAj fejleszt\xE9s") },
+    { nev: "Rendszeres", szin: PALETTE[2], aktiv: "igen", leiras: seedDesc("Rendszeres") }
   ];
   var isColor = (s) => /^#[0-9a-f]{6}$/i.test(String(s || "").trim());
   var nextColor = (cats) => PALETTE.find((c) => !cats.some((x) => String(x.szin).toLowerCase() === c)) || PALETTE[cats.length % PALETTE.length];
@@ -1212,11 +1229,12 @@ button.hm-c:hover{outline:1px solid var(--ink)}
       seen.add(k);
       const sz = idx.szin !== void 0 ? String(r[idx.szin] || "").trim().toLowerCase() : "";
       const a = fold(idx.aktiv !== void 0 ? r[idx.aktiv] || "" : "").trim();
-      out.push({ nev, szin: isColor(sz) ? sz : nextColor(out), aktiv: ["nem", "0", "false", "no", "n"].includes(a) ? "nem" : "igen" });
+      const ld = idx.leiras !== void 0 ? normDesc(r[idx.leiras]) : seedDesc(nev);
+      out.push({ nev, szin: isColor(sz) ? sz : nextColor(out), aktiv: ["nem", "0", "false", "no", "n"].includes(a) ? "nem" : "igen", leiras: ld });
     }
     return out;
   }
-  var catsToCSV = (list) => "\uFEFF" + [CAT_HEADER.join(";"), ...list.map((c) => [csvf(c.nev), c.szin, c.aktiv === "nem" ? "nem" : "igen"].join(";"))].join("\r\n") + "\r\n";
+  var catsToCSV = (list) => "\uFEFF" + [CAT_HEADER.join(";"), ...list.map((c) => [csvf(c.nev), c.szin, c.aktiv === "nem" ? "nem" : "igen", csvf(c.leiras || "")].join(";"))].join("\r\n") + "\r\n";
   var findCat = (name, cats) => {
     const k = ckey(name);
     return k ? cats.find((c) => ckey(c.nev) === k) || null : null;
@@ -1235,7 +1253,7 @@ button.hm-c:hover{outline:1px solid var(--ink)}
       const k = ckey(n);
       let c = map.get(k);
       if (!c) {
-        c = { nev: n, szin: nextColor(cats), aktiv: "igen" };
+        c = { nev: n, szin: nextColor(cats), aktiv: "igen", leiras: seedDesc(n) };
         cats.push(c);
         map.set(k, c);
         added.push(n);
@@ -2308,14 +2326,14 @@ button.hm-c:hover{outline:1px solid var(--ink)}
         svgEl("text", { x: W, y: y + 14, "text-anchor": "end", class: "t0" }, svg, val);
       } else {
         const l = svgEl("text", { x: 0, y: y + pitch / 2 + 4, class: "t1" }, svg, clip2(r.name, Math.floor(labW / 6.4)));
-        svgEl("title", {}, l, r.name);
+        svgEl("title", {}, l, r.name + (o.desc && o.desc(r) ? ": " + o.desc(r) : ""));
         svgEl("text", { x: W, y: y + pitch / 2 + 4, "text-anchor": "end", class: "t0" }, svg, val);
       }
       const g = svgEl("g", {}, svg);
       svgEl("rect", { x: xs, y: top, width: w, height: bh, rx: 3, class: "m " + (r.none ? "tm-ctx" : "tm-bar") }, g);
       if (o.color && !r.none) g.firstChild.setAttribute("style", "fill:" + o.color(r));
       svgEl("rect", { x: xs, y: y + 2, width: ps, height: pitch - 4, fill: "transparent" }, g);
-      hookTip(g, [fmtWork(r.ms), r.name + " \xB7 " + pctTxt(r.share) + " a m\xE9rt id\u0151b\u0151l", `${r.tasks} feladat, ebb\u0151l ${r.done} k\xE9sz` + (r.tasks ? " \xB7 \xE1tlag " + fmtWork(r.ms / r.tasks) + " / feladat" : "")]);
+      hookTip(g, [fmtWork(r.ms), r.name + " \xB7 " + pctTxt(r.share) + " a m\xE9rt id\u0151b\u0151l", `${r.tasks} feladat, ebb\u0151l ${r.done} k\xE9sz` + (r.tasks ? " \xB7 \xE1tlag " + fmtWork(r.ms / r.tasks) + " / feladat" : ""), ...o.desc && o.desc(r) ? [o.desc(r)] : []]);
     });
     if (all.length > MAXCLI) htmlEl("p", "tm-more", `+ ${all.length - MAXCLI} tov\xE1bbi ${noun} (a t\xE1bl\xE1zat n\xE9zetben mind l\xE1tszik)`, host);
   }
@@ -2509,7 +2527,7 @@ button.hm-c:hover{outline:1px solid var(--ink)}
     }
     const hasCat = m.cats.some((c) => !c.none), pair = hasCat && m.clients.length > 0 && W >= PAIR_MIN, cw = pair ? Math.floor((W - PAIR_GAP) / 2) : W;
     const row = pair ? htmlEl("div", "tm-pair", null, host) : host;
-    if (hasCat) drawClients(card("Mennyi id\u0151t vitt el egy-egy kateg\xF3ria?", "A m\xE9rt munka megoszl\xE1sa kateg\xF3ri\xE1k szerint (hibakeres\xE9s, \xFAj fejleszt\xE9s, rendszeres, saj\xE1t). A sz\xFCrk\xE9sk\xE9k s\xE1v a kateg\xF3ria n\xE9lk\xFCli feladatokat jel\xF6li.", row), m, cw, { rows: m.cats, noun: "kateg\xF3ria", by: "kateg\xF3ri\xE1nk\xE9nt", color: (r) => colorOf(r.name, st.cats) });
+    if (hasCat) drawClients(card("Mennyi id\u0151t vitt el egy-egy kateg\xF3ria?", "A m\xE9rt munka megoszl\xE1sa kateg\xF3ri\xE1k szerint. A s\xE1vra v\xEDve l\xE1tszik a kateg\xF3ria defin\xEDci\xF3ja. A sz\xFCrk\xE9sk\xE9k s\xE1v a kateg\xF3ria n\xE9lk\xFCli feladatokat jel\xF6li.", row), m, cw, { rows: m.cats, noun: "kateg\xF3ria", by: "kateg\xF3ri\xE1nk\xE9nt", color: (r) => colorOf(r.name, st.cats), desc: (r) => (findCat(r.name, st.cats) || {}).leiras || "" });
     if (m.clients.length) drawClients(card("Mennyi id\u0151t vitt el egy-egy megb\xEDz\xF3?", "A m\xE9rt munka megoszl\xE1sa megb\xEDz\xF3k szerint (az sz\xE1m\xEDt, amelyik feladaton a munkamenet futott). A sz\xFCrk\xE9sk\xE9k s\xE1v a megb\xEDz\xF3 n\xE9lk\xFCli feladatokat jel\xF6li.", row), m, cw);
     const c2 = card("\xC1tfut\xE1si id\u0151 \xE9s t\xE9nyleges r\xE1ford\xEDt\xE1s", "Az \xE1tfut\xE1si id\u0151 a l\xE9trehoz\xE1st\xF3l az utols\xF3 lez\xE1r\xE1sig (vagy a mostig) tart, a r\xE1ford\xEDt\xE1s csak a m\xE9rt munka.");
     legend(c2, [
@@ -3425,7 +3443,7 @@ A(z) ${mine.length} feladat a(z) \u201E${other.nev}\u201D al\xE1 ker\xFCl.`)) re
     $("#tplCount").textContent = st.templates.length ? `${st.templates.filter((t) => t.aktiv !== "nem").length} akt\xEDv / ${st.templates.length}` : "";
     const row = (t) => {
       const nx = t.aktiv === "nem" ? "" : nextDue(t, today), off = t.aktiv === "nem";
-      return `<div class="trow${off ? " off" : ""}" data-id="${esc(t.id)}"><div class="tmain"><b>${esc(t.szoveg)}</b>${t.megbizo ? `<small>${esc(t.megbizo)}</small>` : ""}${t.kategoria ? `<small class="tcat" style="--cc:${esc(colorOf(t.kategoria, st.cats))}">${esc(t.kategoria)}</small>` : ""}${off ? "<small>sz\xFCnetel</small>" : ""}<span class="dim">${esc(describeRule(t))}</span></div>
+      return `<div class="trow${off ? " off" : ""}" data-id="${esc(t.id)}"><div class="tmain"><b>${esc(t.szoveg)}</b>${t.megbizo ? `<small>${esc(t.megbizo)}</small>` : ""}${t.kategoria ? `<small class="tcat" title="${esc(catTip(findCat(t.kategoria, st.cats)) || t.kategoria)}" style="--cc:${esc((findCat(t.kategoria, st.cats) || { szin: "#9fb3c4" }).szin)}">${esc(t.kategoria)}</small>` : ""}${off ? "<small>sz\xFCnetel</small>" : ""}<span class="dim">${esc(describeRule(t))}</span></div>
       <span class="mono tnext" title="K\xF6vetkez\u0151 esed\xE9kess\xE9g">${off ? "\u2014" : nx ? esc(dayLabel(nx)) : "nincs 1 \xE9ven bel\xFCl"}</span>
       <span class="tact"><button type="button" class="mini" data-tact="now" title="A k\xF6vetkez\u0151 esed\xE9kess\xE9g l\xE9trehoz\xE1sa most" aria-label="L\xE9trehoz\xE1s most">\u25B6 most</button><button type="button" class="mini" data-tact="edit" title="Szerkeszt\xE9s" aria-label="Szerkeszt\xE9s">\u270E</button><button type="button" class="mini" data-tact="toggle" title="${off ? "\xDAjra akt\xEDv" : "Sz\xFCneteltet\xE9s"}" aria-label="${off ? "\xDAjra akt\xEDv" : "Sz\xFCneteltet\xE9s"}">${off ? "\u25B7" : "\u23F8"}</button><button type="button" class="mini" data-tact="del" title="T\xF6rl\xE9s" aria-label="T\xF6rl\xE9s">\u2715</button></span></div>`;
     };
@@ -4391,7 +4409,8 @@ A(z) ${mine.length} feladat a(z) \u201E${other.nev}\u201D al\xE1 ker\xFCl.`)) re
 
   // src/categories.js
   var activeCats = () => st.cats.filter((c) => c.aktiv !== "nem");
-  function createCategory(name, color) {
+  var catTip = (c) => c ? c.leiras ? `${c.nev}: ${c.leiras}` : c.nev : "";
+  function createCategory(name, color, desc) {
     const n = normCat(name);
     if (!n) return null;
     const have = findCat(n, st.cats);
@@ -4402,7 +4421,7 @@ A(z) ${mine.length} feladat a(z) \u201E${other.nev}\u201D al\xE1 ker\xFCl.`)) re
       }
       return have;
     }
-    const c = { nev: n, szin: PALETTE.includes(color) ? color : nextColor(st.cats), aktiv: "igen" };
+    const c = { nev: n, szin: PALETTE.includes(color) ? color : nextColor(st.cats), aktiv: "igen", leiras: normDesc(desc) || seedDesc(n) };
     st.cats.push(c);
     st.deletedC.delete(ckey(n));
     queueSave("c");
@@ -4445,6 +4464,15 @@ A(z) ${mine.length} feladat a(z) \u201E${other.nev}\u201D al\xE1 ker\xFCl.`)) re
     render();
     return true;
   }
+  function setCategoryDesc(name, text) {
+    const c = findCat(name, st.cats);
+    if (!c) return;
+    const d = normDesc(text);
+    if ((c.leiras || "") === d) return;
+    c.leiras = d;
+    queueSave("c");
+    render();
+  }
   function recolorCategory(name, color) {
     const c = findCat(name, st.cats);
     if (!c || !PALETTE.includes(color) || c.szin === color) return;
@@ -4475,12 +4503,13 @@ A(z) ${mine.length} feladat a(z) \u201E${other.nev}\u201D al\xE1 ker\xFCl.`)) re
   }
   function catChip(t) {
     const c = findCat(t.kategoria, st.cats);
-    if (!c) return t.kategoria ? `<button type="button" class="chip cat" data-act="cat" style="--cc:${colorOf("", [])}" title="Kateg\xF3ria m\xF3dos\xEDt\xE1sa">${esc(t.kategoria)}</button>` : '<button type="button" class="chip cat none" data-act="cat" title="Kateg\xF3ria megad\xE1sa">+ kateg\xF3ria</button>';
-    return `<button type="button" class="chip cat" data-act="cat" style="--cc:${esc(c.szin)}" title="Kateg\xF3ria: ${esc(c.nev)} \u2013 kattints a m\xF3dos\xEDt\xE1shoz">${esc(c.nev)}</button>`;
+    if (!c) return t.kategoria ? `<button type="button" class="chip cat" data-act="cat" style="--cc:${colorOf("", [])}" title="Kateg\xF3ria m\xF3dos\xEDt\xE1sa (nincs a list\xE1n)">${esc(t.kategoria)}</button>` : '<button type="button" class="chip cat none" data-act="cat" title="Kateg\xF3ria megad\xE1sa">+ kateg\xF3ria</button>';
+    return `<button type="button" class="chip cat" data-act="cat" style="--cc:${esc(c.szin)}" title="${esc(catTip(c))}
+(kattints a m\xF3dos\xEDt\xE1shoz)">${esc(c.nev)}</button>`;
   }
   function catOptions(cur) {
     const k = ckey(cur), list = st.cats.filter((c) => c.aktiv !== "nem" || ckey(c.nev) === k);
-    return `<option value="">\u2013 nincs \u2013</option>` + list.map((c) => `<option value="${esc(c.nev)}"${ckey(c.nev) === k ? " selected" : ""}>${esc(c.nev)}</option>`).join("");
+    return `<option value="">\u2013 nincs \u2013</option>` + list.map((c) => `<option value="${esc(c.nev)}" title="${esc(catTip(c))}"${ckey(c.nev) === k ? " selected" : ""}>${esc(c.nev)}</option>`).join("");
   }
   var menu = null;
   function closeCatMenu() {
@@ -4494,7 +4523,7 @@ A(z) ${mine.length} feladat a(z) \u201E${other.nev}\u201D al\xE1 ker\xFCl.`)) re
     const cur = target.id ? (st.tasks.find((x) => x.id === target.id) || {}).kategoria : ui.newCat;
     const k = ckey(cur), items = activeCats().concat(st.cats.filter((c) => c.aktiv === "nem" && ckey(c.nev) === k));
     const sw = (col) => `<label class="cm-sw" style="--cc:${col}"><input type="radio" name="szin" value="${col}"${col === nextColor(st.cats) ? " checked" : ""}><i></i></label>`;
-    return (startNew ? "" : items.map((c) => `<button type="button" class="cm-item${ckey(c.nev) === k ? " on" : ""}" data-cm="pick" data-name="${esc(c.nev)}" style="--cc:${esc(c.szin)}"><i></i>${esc(c.nev)}</button>`).join("") + (k ? '<button type="button" class="cm-item none" data-cm="pick" data-name="">Kateg\xF3ria n\xE9lk\xFCl</button>' : "") + '<button type="button" class="cm-item add" data-cm="new">+ \xDAj kateg\xF3ria\u2026</button>') + `<form class="cm-new" data-cm="form"${startNew ? "" : " hidden"}><input type="text" name="nev" maxlength="40" placeholder="\xDAj kateg\xF3ria neve" autocomplete="off" aria-label="\xDAj kateg\xF3ria neve"><div class="cm-sws">${PALETTE.map(sw).join("")}</div><button type="submit" class="mini ok">L\xE9trehoz\xE1s</button></form>`;
+    return (startNew ? "" : items.map((c) => `<button type="button" class="cm-item${ckey(c.nev) === k ? " on" : ""}" data-cm="pick" data-name="${esc(c.nev)}" title="${esc(catTip(c))}" style="--cc:${esc(c.szin)}"><i></i>${esc(c.nev)}</button>`).join("") + (k ? '<button type="button" class="cm-item none" data-cm="pick" data-name="">Kateg\xF3ria n\xE9lk\xFCl</button>' : "") + '<button type="button" class="cm-item add" data-cm="new">+ \xDAj kateg\xF3ria\u2026</button>') + `<form class="cm-new" data-cm="form"${startNew ? "" : " hidden"}><input type="text" name="nev" maxlength="40" placeholder="\xDAj kateg\xF3ria neve" autocomplete="off" aria-label="\xDAj kateg\xF3ria neve"><div class="cm-sws">${PALETTE.map(sw).join("")}</div><button type="submit" class="mini ok">L\xE9trehoz\xE1s</button></form>`;
   }
   function openCatMenu(anchor, target, startNew) {
     const same = menu && menu.dataset.for === (target.id || "#new");
@@ -4563,7 +4592,7 @@ A(z) ${mine.length} feladat a(z) \u201E${other.nev}\u201D al\xE1 ker\xFCl.`)) re
     if (!host) return;
     const k = ckey(ui.newCat), cs = activeCats();
     if (k && !findCat(ui.newCat, st.cats)) ui.newCat = "";
-    host.innerHTML = cs.map((c) => `<button type="button" class="cpill${ckey(c.nev) === k ? " on" : ""}" data-catpick="${esc(c.nev)}" style="--cc:${esc(c.szin)}" aria-pressed="${ckey(c.nev) === k}">${esc(c.nev)}</button>`).join("") + '<button type="button" class="cpill more" data-catpick="more" title="\xDAj kateg\xF3ria felv\xE9tele" aria-label="\xDAj kateg\xF3ria">+</button>';
+    host.innerHTML = cs.map((c) => `<button type="button" class="cpill${ckey(c.nev) === k ? " on" : ""}" data-catpick="${esc(c.nev)}" title="${esc(catTip(c))}" style="--cc:${esc(c.szin)}" aria-pressed="${ckey(c.nev) === k}">${esc(c.nev)}</button>`).join("") + '<button type="button" class="cpill more" data-catpick="more" title="\xDAj kateg\xF3ria felv\xE9tele" aria-label="\xDAj kateg\xF3ria">+</button>';
   }
   function pickClick(btn) {
     if (btn.dataset.catpick === "more") {
@@ -4577,11 +4606,11 @@ A(z) ${mine.length} feladat a(z) \u201E${other.nev}\u201D al\xE1 ker\xFCl.`)) re
     const sel = $("#catFilter");
     if (!sel) return;
     const counts = catCounts(st.tasks), used = (c) => c.aktiv !== "nem" || counts.get(ckey(c.nev));
-    const opts = [["all", "Minden kateg\xF3ria"], ["none", `Kateg\xF3ria n\xE9lk\xFCl (${counts.get("") || 0})`], ...st.cats.filter(used).map((c) => [ckey(c.nev), `${c.nev} (${counts.get(ckey(c.nev)) || 0})`])];
+    const opts = [["all", "Minden kateg\xF3ria", ""], ["none", `Kateg\xF3ria n\xE9lk\xFCl (${counts.get("") || 0})`, ""], ...st.cats.filter(used).map((c) => [ckey(c.nev), `${c.nev} (${counts.get(ckey(c.nev)) || 0})`, c.leiras || ""])];
     const key = JSON.stringify(opts);
     if (sel.dataset.key !== key && document.activeElement !== sel) {
       sel.dataset.key = key;
-      sel.innerHTML = opts.map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join("");
+      sel.innerHTML = opts.map(([v, l, d]) => `<option value="${esc(v)}"${d ? ` title="${esc(d)}"` : ""}>${esc(l)}</option>`).join("");
     }
     if (![...sel.options].some((o) => o.value === ui.cat)) ui.cat = "all";
     if (sel.value !== ui.cat) sel.value = ui.cat;
@@ -4614,10 +4643,11 @@ A(z) ${mine.length} feladat a(z) \u201E${other.nev}\u201D al\xE1 ker\xFCl.`)) re
       const k = ckey(c.nev), n = counts.get(k) || 0, off = c.aktiv === "nem";
       return `<div class="crow${off ? " off" : ""}" data-name="${esc(c.nev)}">
       <span class="cr-sws" role="radiogroup" aria-label="Sz\xEDn">${PALETTE.map((col) => `<button type="button" class="cr-sw${col === c.szin ? " on" : ""}" data-ca="color" data-color="${col}" style="--cc:${col}" title="Sz\xEDn" aria-label="Sz\xEDn: ${col}" aria-pressed="${col === c.szin}"></button>`).join("")}</span>
-      <input type="text" class="cr-name" value="${esc(c.nev)}" maxlength="40" data-ca="name" aria-label="Kateg\xF3ria neve" style="--cc:${esc(c.szin)}">
+      <input type="text" class="cr-name" value="${esc(c.nev)}" maxlength="40" data-ca="name" aria-label="Kateg\xF3ria neve" title="${esc(catTip(c))}" style="--cc:${esc(c.szin)}">
       <span class="mono cr-n" title="Feladatok sz\xE1ma (a T\xE1rol\xF3 n\xE9lk\xFCl)">${n} feladat${tplN(k) ? ` \xB7 ${tplN(k)} sablon` : ""}</span>
-      <span class="cr-act"><button type="button" class="mini" data-ca="toggle" title="${off ? "\xDAjra felk\xEDn\xE1lja a v\xE1laszt\xF3ban" : "Nem k\xEDn\xE1lja fel \xFAj besorol\xE1shoz; a megl\xE9v\u0151k megmaradnak"}">${off ? "megjelen\xEDt" : "elrejt"}</button><button type="button" class="mini danger" data-ca="del" ${n || tplN(k) ? "disabled" : ""} title="${n || tplN(k) ? "Haszn\xE1latban van \u2013 nem t\xF6r\xF6lhet\u0151" : "T\xF6rl\xE9s"}">\xD7</button></span></div>`;
-    }).join("") + `<form class="crow cnew" data-ca="newform"><span class="cr-sws">${PALETTE.map((col) => `<label class="cm-sw" style="--cc:${col}"><input type="radio" name="szin" value="${col}"${col === nextColor(st.cats) ? " checked" : ""}><i></i></label>`).join("")}</span><input type="text" name="nev" class="cr-name" maxlength="40" placeholder="+ \xDAj kateg\xF3ria neve" autocomplete="off" aria-label="\xDAj kateg\xF3ria neve"><button type="submit" class="mini ok">Felv\xE9tel</button></form>`;
+      <span class="cr-act"><button type="button" class="mini" data-ca="toggle" title="${off ? "\xDAjra felk\xEDn\xE1lja a v\xE1laszt\xF3ban" : "Nem k\xEDn\xE1lja fel \xFAj besorol\xE1shoz; a megl\xE9v\u0151k megmaradnak"}">${off ? "megjelen\xEDt" : "elrejt"}</button><button type="button" class="mini danger" data-ca="del" ${n || tplN(k) ? "disabled" : ""} title="${n || tplN(k) ? "Haszn\xE1latban van \u2013 nem t\xF6r\xF6lhet\u0151" : "T\xF6rl\xE9s"}">\xD7</button></span>
+      <input type="text" class="cr-desc" value="${esc(c.leiras || "")}" maxlength="240" data-ca="desc" placeholder="Defin\xEDci\xF3 \u2013 eg\xE9rf\xF6l\xE9 a c\xEDmk\xE9n \xE9s a diagramon is megjelenik" aria-label="Defin\xEDci\xF3: ${esc(c.nev)}"></div>`;
+    }).join("") + `<form class="crow cnew" data-ca="newform"><span class="cr-sws">${PALETTE.map((col) => `<label class="cm-sw" style="--cc:${col}"><input type="radio" name="szin" value="${col}"${col === nextColor(st.cats) ? " checked" : ""}><i></i></label>`).join("")}</span><input type="text" name="nev" class="cr-name" maxlength="40" placeholder="+ \xDAj kateg\xF3ria neve" autocomplete="off" aria-label="\xDAj kateg\xF3ria neve"><span class="mono cr-n"></span><span class="cr-act"><button type="submit" class="mini ok">Felv\xE9tel</button></span><input type="text" name="leiras" class="cr-desc" maxlength="240" placeholder="Defin\xEDci\xF3 (nem k\xF6telez\u0151)" autocomplete="off" aria-label="Az \xFAj kateg\xF3ria defin\xEDci\xF3ja"></form>`;
   }
   function panelClick(e) {
     const b = e.target.closest("[data-ca]");
@@ -4628,6 +4658,11 @@ A(z) ${mine.length} feladat a(z) \u201E${other.nev}\u201D al\xE1 ker\xFCl.`)) re
     else if (b.dataset.ca === "del") deleteCategory(name);
   }
   function panelChange(e) {
+    const d = e.target.closest('[data-ca="desc"]');
+    if (d) {
+      setCategoryDesc(d.closest(".crow").dataset.name, d.value);
+      return;
+    }
     const i = e.target.closest('[data-ca="name"]');
     if (!i) return;
     const name = i.closest(".crow").dataset.name;
@@ -4637,7 +4672,7 @@ A(z) ${mine.length} feladat a(z) \u201E${other.nev}\u201D al\xE1 ker\xFCl.`)) re
     const f = e.target.closest('[data-ca="newform"]');
     if (!f) return;
     e.preventDefault();
-    const fd = new FormData(f), c = createCategory(fd.get("nev"), fd.get("szin"));
+    const fd = new FormData(f), c = createCategory(fd.get("nev"), fd.get("szin"), fd.get("leiras"));
     if (c) {
       render();
       renderCategories(true);

@@ -1,5 +1,5 @@
 // Munkaidő-térkép (az Áttekintés alján): a mért munka hétre, hónapra vagy az összes időre; hónapnál és összesítésnél napi sávok és óránkénti eloszlás, hétnél napi idővonal; az átfutási idő és a ráfordítás egymás mellett
-import { colorOf } from './categories-model.js';
+import { colorOf, findCat } from './categories-model.js';
 import { timeMapModel } from './stats.js';
 import { $, LS_TM, live, ov, st } from './state.js';
 import { dayLabel, dstr, monthDays, pad, toMs, weekDays } from './util.js';
@@ -130,10 +130,10 @@ function drawClients(host, m, W, o = {}){
     const y = i * pitch, xs = narrow ? 0 : x0, ps = narrow ? W - 6 : pw, top = narrow ? y + 22 : y + (pitch - bh) / 2, w = Math.max(2, r.ms / max * ps), val = fmtWork(r.ms) + ' · ' + pctTxt(r.share);
     svgEl('line', { x1: 0, x2: W, y1: y + pitch, y2: y + pitch, class: 'tm-grid' }, svg);
     if (narrow) { svgEl('text', { x: 0, y: y + 14, class: 't1' }, svg, clip(r.name, 30)); svgEl('text', { x: W, y: y + 14, 'text-anchor': 'end', class: 't0' }, svg, val); }
-    else { const l = svgEl('text', { x: 0, y: y + pitch / 2 + 4, class: 't1' }, svg, clip(r.name, Math.floor(labW / 6.4))); svgEl('title', {}, l, r.name); svgEl('text', { x: W, y: y + pitch / 2 + 4, 'text-anchor': 'end', class: 't0' }, svg, val); }
+    else { const l = svgEl('text', { x: 0, y: y + pitch / 2 + 4, class: 't1' }, svg, clip(r.name, Math.floor(labW / 6.4))); svgEl('title', {}, l, r.name + (o.desc && o.desc(r) ? ': ' + o.desc(r) : '')); svgEl('text', { x: W, y: y + pitch / 2 + 4, 'text-anchor': 'end', class: 't0' }, svg, val); }
     const g = svgEl('g', {}, svg); svgEl('rect', { x: xs, y: top, width: w, height: bh, rx: 3, class: 'm ' + (r.none ? 'tm-ctx' : 'tm-bar') }, g); if (o.color && !r.none) g.firstChild.setAttribute('style', 'fill:' + o.color(r));
     svgEl('rect', { x: xs, y: y + 2, width: ps, height: pitch - 4, fill: 'transparent' }, g);
-    hookTip(g, [fmtWork(r.ms), r.name + ' · ' + pctTxt(r.share) + ' a mért időből', `${r.tasks} feladat, ebből ${r.done} kész` + (r.tasks ? ' · átlag ' + fmtWork(r.ms / r.tasks) + ' / feladat' : '')]);
+    hookTip(g, [fmtWork(r.ms), r.name + ' · ' + pctTxt(r.share) + ' a mért időből', `${r.tasks} feladat, ebből ${r.done} kész` + (r.tasks ? ' · átlag ' + fmtWork(r.ms / r.tasks) + ' / feladat' : ''), ...(o.desc && o.desc(r) ? [o.desc(r)] : [])]);
   });
   if (all.length > MAXCLI) htmlEl('p', 'tm-more', `+ ${all.length - MAXCLI} további ${noun} (a táblázat nézetben mind látszik)`, host);
 }
@@ -256,7 +256,7 @@ export function renderTimemap(){
   // kategória és megbízó egymás mellett (két oszlop), ha elfér; keskeny kijelzőn egymás alatt
   const hasCat = m.cats.some(c => !c.none), pair = hasCat && m.clients.length > 0 && W >= PAIR_MIN, cw = pair ? Math.floor((W - PAIR_GAP) / 2) : W;
   const row = pair ? htmlEl('div', 'tm-pair', null, host) : host;
-  if (hasCat) drawClients(card('Mennyi időt vitt el egy-egy kategória?', 'A mért munka megoszlása kategóriák szerint (hibakeresés, új fejlesztés, rendszeres, saját). A szürkéskék sáv a kategória nélküli feladatokat jelöli.', row), m, cw, { rows: m.cats, noun: 'kategória', by: 'kategóriánként', color: r => colorOf(r.name, st.cats) });
+  if (hasCat) drawClients(card('Mennyi időt vitt el egy-egy kategória?', 'A mért munka megoszlása kategóriák szerint. A sávra víve látszik a kategória definíciója. A szürkéskék sáv a kategória nélküli feladatokat jelöli.', row), m, cw, { rows: m.cats, noun: 'kategória', by: 'kategóriánként', color: r => colorOf(r.name, st.cats), desc: r => (findCat(r.name, st.cats) || {}).leiras || '' });
   if (m.clients.length) drawClients(card('Mennyi időt vitt el egy-egy megbízó?', 'A mért munka megoszlása megbízók szerint (az számít, amelyik feladaton a munkamenet futott). A szürkéskék sáv a megbízó nélküli feladatokat jelöli.', row), m, cw);
   const c2 = card('Átfutási idő és tényleges ráfordítás', 'Az átfutási idő a létrehozástól az utolsó lezárásig (vagy a mostig) tart, a ráfordítás csak a mért munka.');
   legend(c2, [

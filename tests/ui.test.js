@@ -1023,6 +1023,9 @@ tmw95vmnn709k;2026.11.09;Admin felhasználót létre kell hozni magamnak.;nyitot
   assert.strictEqual(await page.$('#catMenu'), null, 'választás után bezárul');
   assert.strictEqual((await c_chipOf(idBc)).txt, 'Hibakeresés'); assert((await c_chipOf(idBc)).cc.includes('#'), 'színes: ' + (await c_chipOf(idBc)).cc);
   assert(/"Besorolatlan próba";[^\n]*;Hibakeresés\r?\n/.test(await c_taskCsv()), 'mentve a fájlba');
+  assert((await page.$eval(`#list [data-id="${idBc}"] .chip.cat`, e => e.title)).includes('Hibakeresés: Konkrét hibák felderítése.'), 'egérfölé: a kategória definíciója');
+  assert.strictEqual(await page.$eval('#catPick [data-catpick="Hibakeresés"]', e => e.title), 'Hibakeresés: Konkrét hibák felderítése.', 'az űrlap pillje is mutatja');
+  assert(/Hibakeresés;#ff7a59;igen;Konkrét hibák felderítése\./.test(await c_catsFile()), 'a leiras oszlop a kategóriafájlban: ' + await c_catsFile());
   // újabb kattintás a menüben jelzi a jelenlegit, törölhető
   await c_clickIn(`#list [data-id="${idBc}"] .chip.cat`); await page.waitForSelector('#catMenu');
   assert.strictEqual(await page.$eval('#catMenu .cm-item.on', e => e.dataset.name), 'Hibakeresés', 'a jelenlegi jelölt');
@@ -1062,6 +1065,10 @@ tmw95vmnn709k;2026.11.09;Admin felhasználót létre kell hozni magamnak.;nyitot
   await page.$eval('#catp .crow[data-name="Támogatás"] .cr-name', e => { e.value = 'Support'; e.dispatchEvent(new Event('change', { bubbles: true })); }); await sleep(500);
   assert.strictEqual((await c_chipOf(idBc)).txt, 'Support', 'az átnevezés a feladatokon is megjelenik'); assert(/Support;#ffc233/.test(await c_catsFile()) && !/Támogatás/.test(await c_catsFile()));
   assert((await c_taskCsv()).includes('"Besorolatlan próba";') && /"Besorolatlan próba";[^\n]*;Support\r?\n/.test(await c_taskCsv()), 'a feladat-CSV-ben is az új név');
+  await page.$eval('#catp .crow[data-name="Support"] .cr-desc', e => { e.value = 'Eseti segítség a pénztári területnek.'; e.dispatchEvent(new Event('change', { bubbles: true })); }); await sleep(500);
+  assert(/Support;#ffc233;igen;Eseti segítség a pénztári területnek\./.test(await c_catsFile()), 'a szerkesztett definíció mentve: ' + await c_catsFile());
+  assert((await page.$eval(`#list [data-id="${idBc}"] .chip.cat`, e => e.title)).includes('Support: Eseti segítség a pénztári területnek.'), 'a címke egérfölé-szövege követi a definíciót');
+  assert.strictEqual(await page.$eval('#catp .crow[data-name="Support"] .cr-desc', e => e.value), 'Eseti segítség a pénztári területnek.', 'a panelben látszik');
   await page.type('#catp .cnew input[name=nev]', 'Ideiglenes'); await page.keyboard.press('Enter'); await sleep(400);
   assert.strictEqual(await page.$$eval('#catp .crow:not(.cnew)', r => r.length), 5, 'új sor a panelből');
   assert.strictEqual(await page.$eval('#catp .crow[data-name="Ideiglenes"] [data-ca=del]', e => e.disabled), false, 'használaton kívüli törölhető');
@@ -1102,7 +1109,7 @@ tmw95vmnn709k;2026.11.09;Admin felhasználót létre kell hozni magamnak.;nyitot
   { const l2 = await c_lay(); assert(l2.n === 2 && !l2.pair && !l2.sameRow, '390px: a két kártya egymás alatt: ' + JSON.stringify(l2)); }
   await page.click('#btnCat'); await sleep(300);
   await c_clickIn(`#list [data-id="${idBc}"] .chip.cat`); await page.waitForSelector('#catMenu'); await sleep(200);
-  const c_w2 = await page.evaluate(() => { const W = innerWidth + 1; return { bad: [...document.querySelectorAll('#catp, #catpBody, .crow, #catMenu, .cmd-cat, #catPick, #catFilter')].filter(e => e.getBoundingClientRect().right > W || e.getBoundingClientRect().left < -1).map(e => e.id || e.className), sw: document.documentElement.scrollWidth, iw: innerWidth }; });
+  const c_w2 = await page.evaluate(() => { const W = innerWidth + 1; return { bad: [...document.querySelectorAll('#catp, #catpBody, .crow, .crow input, .crow button, #catMenu, .cmd-cat, #catPick, #catFilter')].filter(e => e.getBoundingClientRect().right > W || e.getBoundingClientRect().left < -1).map(e => e.id || e.className), sw: document.documentElement.scrollWidth, iw: innerWidth }; });
   assert.deepStrictEqual(c_w2.bad, [], '390px: nincs kilógó elem: ' + JSON.stringify(c_w2)); assert(c_w2.sw <= c_w2.iw + 1, '390px: nincs oldalirányú görgetés: ' + JSON.stringify(c_w2));
   await (await page.$('#catp')).screenshot({ path: path.resolve(OUT, 'shot-cat-panel-390.png') });
   await page.keyboard.press('Escape'); await page.click('#btnCat');
