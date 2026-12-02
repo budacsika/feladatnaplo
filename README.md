@@ -104,6 +104,7 @@ Frissítéskor elég a `feladatnaplo.html` fájlt lecserélni, az adatok a CSV-k
 - Több fül: ha az egyik fül munkamenetet ír, a többi egyesít; két nyitott munkamenet közül a később indult marad aktív.
 - **Statisztika**: a heti és havi panelen mért idő (összes, napi a heti diagramon), feladatonkénti és megbízónkénti toplista, és a kész feladatok átlagos tényleges ráfordítása. Az **átfutási idő** (létrehozástól lezárásig) külön fogalom, nem keveredik a mért munkaidővel. A Tárolóban lévő feladat ideje beleszámít az időösszegekbe, de a feladat-statisztikába nem.
 - Kész feladaton a sorban látszik a ráfordított idő (az összes munkamenet összege, ha legalább fél perc); az egér fölé víve a munkamenetek száma is.
+- Nyitott feladaton is látszik a már ledolgozott idő: ha a feladat szüneteltetve van (nem fut), `⏸ 45 p` jelzés mutatja az eddigi összeget; ha éppen fut, a futó munkamenet órája mellett `korábban 45 p` látszik a korábbi munkamenetek összegével. Fél percnél kevesebbet nem jelez.
 - Nem kötelező: időmérés nélkül a program a korábbiak szerint működik; régi CSV-k változtatás nélkül használhatók.
 
 **Munkaidő-térkép (az Áttekintés alján)**
@@ -193,6 +194,7 @@ Az adatfájlok (`*.csv`, `mentesek/`) a `.gitignore` miatt nem kerülnek verzió
 
 | Verzió | Újdonság |
 |---|---|
+| 2.20.0 | Szüneteltetett nyitott feladaton `⏸` jelzés és az eddig ráfordított idő; futó feladaton a korábbi munkamenetek összege (`korábban …`) |
 | 2.19.0 | Megjegyzések: a feladat szövege mellett jelvény mutatja a megjegyzések számát (💬 3), kész feladaton is; a jelvényre (vagy a 💬 gombra) kattintva a feladat összes megjegyzése időbélyeggel, időrendben megnyílik, alatta új is írható |
 | 2.18.0 | Kategória-definíciók: a címkére, a besorolás-gombokra, a menüre, a szűrőre és a munkaidő-térkép sávjaira víve megjelenik a definíció; a Kategóriák panelen szerkeszthető (új kategóriánál is megadható); a gyakori nevekhez (support, Napi teendők, Hibakeresés, Meeting, Új fejlesztés) javasolt definíció kerül be, ha a fájlban még nincs `leiras` oszlop; új `leiras` oszlop a `kategoriak.csv`-ben |
 | 2.17.1 | Munkaidő-térkép: a kategória- és a megbízó-kártya széles kijelzőn egymás mellett (két oszlop), keskenyen egymás alatt |

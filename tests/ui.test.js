@@ -578,7 +578,17 @@ tmw95vmnn709k;2026.11.09;Admin felhasználót létre kell hozni magamnak.;nyitot
   const tm = id => page.evaluate(i => { const e = document.querySelector(`#list [data-id="${i}"] .chip.tm`); return e ? e.textContent : null; }, id);
   assert(/^\d+( ó \d\d)? p$|^\d+ p$|^\d+ ó \d\d p$/.test(await tm(idA) || ''), 'a kész, mért feladaton látszik a ráfordított idő: ' + await tm(idA));
   assert.strictEqual(await tm(idB), null, 'fél percnél rövidebb mért idő nem jelenik meg');
-  assert.strictEqual(await page.evaluate(() => document.querySelectorAll('#list .task:not(.done) .chip.tm').length), 0, 'nyitott feladaton nincs ilyen jelzés');
+  assert.strictEqual(await page.evaluate(() => document.querySelectorAll('#list .task:not(.done) .chip.tm:not(.pz)').length), 0, 'nyitott feladaton nincs „kész" ráfordítás-jelzés');
+  // szüneteltetett (nyitott, már mért) feladaton: ⏸ + az eddigi idő; újra lezárva a szokásos jelzés
+  const pz = id => page.evaluate(i => { const e = document.querySelector(`#list [data-id="${i}"] .chip.tm.pz`); return e ? { t: e.textContent.trim(), svg: !!e.querySelector('svg'), title: e.title } : null; }, id);
+  const doneT = await tm(idA);
+  await page.evaluate(id => document.querySelector(`#list [data-id="${id}"] [data-act="toggle"]`).click(), idA); await sleep(300);
+  const pzA = await pz(idA);
+  assert(pzA && pzA.t === doneT && pzA.svg && /^Szüneteltetve – eddig ráfordított idő: /.test(pzA.title), 'a nyitott, már mért feladaton látszik az eddigi idő szüneteltetve-jelzéssel: ' + JSON.stringify(pzA));
+  assert.strictEqual(await pz(idB), null, 'fél percnél rövidebb idő nem jelenik meg');
+  await (await page.$(`#list [data-id="${idA}"]`)).screenshot({ path: path.resolve(OUT, 'shot-paused.png') });
+  await page.evaluate(id => document.querySelector(`#list [data-id="${id}"] [data-act="toggle"]`).click(), idA); await sleep(300);
+  assert.strictEqual(await pz(idA), null, 'lezárva nincs szüneteltetve-jelzés'); assert.strictEqual(await tm(idA), doneT, 'lezárva a szokásos ráfordítás-jelzés');
   await (await page.$(`#list [data-id="${idA}"]`)).screenshot({ path: path.resolve(OUT, 'shot-spent.png') });
   for (const [w, name] of [[900, 'shot-stats-900.png'], [390, 'shot-stats-390.png']]) {          // közepes és telefonos szélesség: nincs vízszintes görgetés, a KPI-értékek nem törnek
     await page.setViewport({ width: w, height: 1000 }); await sleep(250);

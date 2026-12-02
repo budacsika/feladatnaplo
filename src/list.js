@@ -19,7 +19,7 @@ export function viewRow(t, terms, now, wm, cm){
   const cls = 'task' + (done ? ' done' : '') + (di && !done ? ' st-' + di.state : '') + (working ? ' working' : '');
   return `<li class="${cls}" data-id="${esc(t.id)}">
     <input type="checkbox" class="chk" data-act="toggle" ${done?'checked':''} aria-label="Kész">
-    <div class="body" title="${esc(tip)}"><span class="txt">${fmtText(t.feladat, terms)}</span>${cntChip(t, all.length)}${catChip(t)}${done ? spentChip(t, now, wm) : ''}${working ? `<span class="chip wk" data-lt title="Folyamatban lévő munkamenet">${fmtHMS(durMs(act, now, capOf(live.gap)))}</span>` : ''}${t.megbizo ? `<button type="button" class="chip who" data-act="who" data-who="${esc(t.megbizo)}" title="Megbízó – kattintásra szűrés">${ICON_USER}${hl(t.megbizo, terms.filter(x => x[0] !== '@' && x[0] !== '#'))}</button>` : ''}${cmt ? `<span class="cmt" title="${esc(fmtWhen(cmt.idopont))}${cmt.regi === 'szunet' ? ' · szünetnél' : ''}">💬 ${esc(clip(cmt.uj, 160))}</span>` : ''}</div>
+    <div class="body" title="${esc(tip)}"><span class="txt">${fmtText(t.feladat, terms)}</span>${cntChip(t, all.length)}${catChip(t)}${done ? spentChip(t, now, wm) : ''}${working ? `<span class="chip wk" data-lt title="Folyamatban lévő munkamenet">${fmtHMS(durMs(act, now, capOf(live.gap)))}</span>` : ''}${done ? '' : openChip(t, now, wm, working ? act : null)}${t.megbizo ? `<button type="button" class="chip who" data-act="who" data-who="${esc(t.megbizo)}" title="Megbízó – kattintásra szűrés">${ICON_USER}${hl(t.megbizo, terms.filter(x => x[0] !== '@' && x[0] !== '#'))}</button>` : ''}${cmt ? `<span class="cmt" title="${esc(fmtWhen(cmt.idopont))}${cmt.regi === 'szunet' ? ' · szünetnél' : ''}">💬 ${esc(clip(cmt.uj, 160))}</span>` : ''}</div>
     ${di ? `<span class="chip dl ${di.state}" title="Határidő: ${esc(t.hatarido.replace('T',' '))}">${ICON_CLOCK}${esc(di.label)}</span>` : ''}
     <span class="acts">${done ? '' : working
       ? `<button type="button" class="icon go-b on" data-act="pause" title="Szüneteltetés" aria-label="Szüneteltetés">${ICON_PAUSE}</button>`
@@ -30,6 +30,17 @@ export function viewRow(t, terms, now, wm, cm){
 function spentChip(t, now, wm){
   const e = (wm || workTotals(st.sessions, now, capOf(live.gap))).get(t.id);
   return e && e.ms >= 30e3 ? `<span class="chip tm" title="Ráfordított idő: ${fmtWork(e.ms)} (${e.n} munkamenet)">${fmtWork(e.ms)}</span>` : '';
+}
+
+// nyitott feladaton a már ledolgozott idő: szüneteltetve (nem fut) → „⏸ 45 p"; fut → a korábbi munkamenetek összege („korábban 45 p"). Fél percnél kevesebbet nem jelzünk.
+function openChip(t, now, wm, act){
+  const e = (wm || workTotals(st.sessions, now, capOf(live.gap))).get(t.id);
+  if (!e) return '';
+  const ms = e.ms - (act ? durMs(act, now, capOf(live.gap)) : 0), n = e.n - (act ? 1 : 0);
+  if (ms < 30e3) return '';
+  return act
+    ? `<span class="chip tm pz" title="Korábbi munkamenetek: ${fmtWork(ms)} (${n} munkamenet), a most futón kívül">korábban ${fmtWork(ms)}</span>`
+    : `<span class="chip tm pz" title="Szüneteltetve – eddig ráfordított idő: ${fmtWork(ms)} (${n} munkamenet)">${ICON_PAUSE}${fmtWork(ms)}</span>`;
 }
 
 /* ---------- előzmények ---------- */

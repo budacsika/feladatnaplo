@@ -581,6 +581,7 @@ button.hm-c:hover{outline:1px solid var(--ink)}
 .tr.tmr{grid-template-columns:minmax(0,1fr) 40px auto}
 .chip.tm{margin-left:8px;color:var(--cyan);border-color:rgba(53,224,255,.3);background:rgba(53,224,255,.05);font-family:var(--mono);opacity:.85}
 .task.done .chip.tm{opacity:.8}
+.chip.tm.pz{opacity:1}
 /* az élő sávban a chipek középre igazodnak (a listabeli .dl align-self:start és a .who margó itt nem érvényes) */
 .ld .chip,.ld .chip.who,.ld .chip.dl{align-self:center;justify-self:auto;margin:0}
 
@@ -790,7 +791,7 @@ button.hm-c:hover{outline:1px solid var(--ink)}
 'use strict';
 (() => {
   // src/state.js
-  var VERSION = true ? "2.19.0" : "dev";
+  var VERSION = true ? "2.20.0" : "dev";
   var FILE_NAME = "feladatnaplo.csv";
   var BACKUP_DIR = "mentesek";
   var BACKUP_KEEP = 60;
@@ -4792,13 +4793,20 @@ A(z) ${mine.length} feladat a(z) \u201E${other.nev}\u201D al\xE1 ker\xFCl.`)) re
     const cls = "task" + (done ? " done" : "") + (di && !done ? " st-" + di.state : "") + (working ? " working" : "");
     return `<li class="${cls}" data-id="${esc(t.id)}">
     <input type="checkbox" class="chk" data-act="toggle" ${done ? "checked" : ""} aria-label="K\xE9sz">
-    <div class="body" title="${esc(tip)}"><span class="txt">${fmtText(t.feladat, terms)}</span>${cntChip(t, all.length)}${catChip(t)}${done ? spentChip(t, now, wm) : ""}${working ? `<span class="chip wk" data-lt title="Folyamatban l\xE9v\u0151 munkamenet">${fmtHMS(durMs(act, now, capOf(live.gap)))}</span>` : ""}${t.megbizo ? `<button type="button" class="chip who" data-act="who" data-who="${esc(t.megbizo)}" title="Megb\xEDz\xF3 \u2013 kattint\xE1sra sz\u0171r\xE9s">${ICON_USER}${hl(t.megbizo, terms.filter((x) => x[0] !== "@" && x[0] !== "#"))}</button>` : ""}${cmt ? `<span class="cmt" title="${esc(fmtWhen(cmt.idopont))}${cmt.regi === "szunet" ? " \xB7 sz\xFCnetn\xE9l" : ""}">\u{1F4AC} ${esc(clip(cmt.uj, 160))}</span>` : ""}</div>
+    <div class="body" title="${esc(tip)}"><span class="txt">${fmtText(t.feladat, terms)}</span>${cntChip(t, all.length)}${catChip(t)}${done ? spentChip(t, now, wm) : ""}${working ? `<span class="chip wk" data-lt title="Folyamatban l\xE9v\u0151 munkamenet">${fmtHMS(durMs(act, now, capOf(live.gap)))}</span>` : ""}${done ? "" : openChip(t, now, wm, working ? act : null)}${t.megbizo ? `<button type="button" class="chip who" data-act="who" data-who="${esc(t.megbizo)}" title="Megb\xEDz\xF3 \u2013 kattint\xE1sra sz\u0171r\xE9s">${ICON_USER}${hl(t.megbizo, terms.filter((x) => x[0] !== "@" && x[0] !== "#"))}</button>` : ""}${cmt ? `<span class="cmt" title="${esc(fmtWhen(cmt.idopont))}${cmt.regi === "szunet" ? " \xB7 sz\xFCnetn\xE9l" : ""}">\u{1F4AC} ${esc(clip(cmt.uj, 160))}</span>` : ""}</div>
     ${di ? `<span class="chip dl ${di.state}" title="Hat\xE1rid\u0151: ${esc(t.hatarido.replace("T", " "))}">${ICON_CLOCK}${esc(di.label)}</span>` : ""}
     <span class="acts">${done ? "" : working ? `<button type="button" class="icon go-b on" data-act="pause" title="Sz\xFCneteltet\xE9s" aria-label="Sz\xFCneteltet\xE9s">${ICON_PAUSE}</button>` : `<button type="button" class="icon go-b" data-act="start" title="Munka ind\xEDt\xE1sa" aria-label="Munka ind\xEDt\xE1sa">${ICON_PLAY}</button>`}${noteBtn(t)}<button type="button" class="icon tpl-b" data-act="mktpl" title="Sablon k\xE9sz\xEDt\xE9se ebb\u0151l (ism\xE9tl\u0151d\u0151 feladat)" aria-label="Sablon k\xE9sz\xEDt\xE9se">\u21BB</button>${histBtn(t.id)}<button type="button" class="icon" data-act="edit" title="Szerkeszt\xE9s" aria-label="Szerkeszt\xE9s">\u270E</button></span></li>`;
   }
   function spentChip(t, now, wm) {
     const e = (wm || workTotals(st.sessions, now, capOf(live.gap))).get(t.id);
     return e && e.ms >= 3e4 ? `<span class="chip tm" title="R\xE1ford\xEDtott id\u0151: ${fmtWork(e.ms)} (${e.n} munkamenet)">${fmtWork(e.ms)}</span>` : "";
+  }
+  function openChip(t, now, wm, act) {
+    const e = (wm || workTotals(st.sessions, now, capOf(live.gap))).get(t.id);
+    if (!e) return "";
+    const ms = e.ms - (act ? durMs(act, now, capOf(live.gap)) : 0), n = e.n - (act ? 1 : 0);
+    if (ms < 3e4) return "";
+    return act ? `<span class="chip tm pz" title="Kor\xE1bbi munkamenetek: ${fmtWork(ms)} (${n} munkamenet), a most fut\xF3n k\xEDv\xFCl">kor\xE1bban ${fmtWork(ms)}</span>` : `<span class="chip tm pz" title="Sz\xFCneteltetve \u2013 eddig r\xE1ford\xEDtott id\u0151: ${fmtWork(ms)} (${n} munkamenet)">${ICON_PAUSE}${fmtWork(ms)}</span>`;
   }
   var noteBtn = (t) => `<button type="button" class="icon note-b${ui.noteOpen === t.id ? " on" : ""}" data-act="note" title="Megjegyz\xE9s hozz\xE1ad\xE1sa" aria-label="Megjegyz\xE9s hozz\xE1ad\xE1sa" aria-expanded="${ui.noteOpen === t.id}">\u{1F4AC}</button>`;
   var cntChip = (t, n) => n ? `<button type="button" class="chip cn${ui.noteOpen === t.id ? " on" : ""}" data-act="note" title="${n} megjegyz\xE9s \u2013 kattint\xE1sra megny\xEDlik az \xF6sszes" aria-label="${n} megjegyz\xE9s" aria-expanded="${ui.noteOpen === t.id}">\u{1F4AC} ${n}</button>` : "";
