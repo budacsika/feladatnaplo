@@ -476,6 +476,12 @@ button.hm-c:hover{outline:1px solid var(--ink)}
 .cmt{display:block;margin-top:3px;font-size:12px;color:var(--gold);opacity:.9;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .task.done .cmt{display:none}
 .note-b.on{color:var(--cyan)}
+.chip.cn{margin-left:8px;cursor:pointer;color:var(--gold);border-color:rgba(255,194,51,.4);background:rgba(255,194,51,.08);font:600 11.5px var(--mono);padding:1px 7px}
+.chip.cn:hover,.chip.cn.on{background:rgba(255,194,51,.18);border-color:var(--gold)}
+.clist{list-style:none;margin:0 0 8px;padding:0 0 0 12px;border-left:1px solid rgba(255,194,51,.35)}
+.hist .clist li{display:grid;grid-template-columns:96px minmax(0,1fr);gap:8px;padding:2px 0;font-size:12.5px;color:var(--ink)}
+.clist small{color:var(--gold);font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;margin-right:4px}
+@media (max-width:620px){ .hist .clist li{grid-template-columns:90px minmax(0,1fr)} }
 .note-add{display:flex;gap:8px;align-items:center}
 .note-add input{flex:1 1 auto;padding:6px 9px;font-size:12.5px}
 .ld-note{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px;padding:8px 11px;border:1px solid var(--line2);border-radius:3px;background:rgba(53,224,255,.05)}
@@ -784,7 +790,7 @@ button.hm-c:hover{outline:1px solid var(--ink)}
 'use strict';
 (() => {
   // src/state.js
-  var VERSION = true ? "2.18.0" : "dev";
+  var VERSION = true ? "2.19.0" : "dev";
   var FILE_NAME = "feladatnaplo.csv";
   var BACKUP_DIR = "mentesek";
   var BACKUP_KEEP = 60;
@@ -1460,6 +1466,16 @@ button.hm-c:hover{outline:1px solid var(--ink)}
       const p = m.get(e.feladat);
       if (!p || e.idopont >= p.idopont) m.set(e.feladat, e);
     }
+    return m;
+  }
+  function commentsOf(hist) {
+    const m = /* @__PURE__ */ new Map();
+    for (const e of hist) if (e.mezo === "megjegyzes" && str(e.uj).trim()) {
+      let a = m.get(e.feladat);
+      if (!a) m.set(e.feladat, a = []);
+      a.push(e);
+    }
+    for (const a of m.values()) a.sort(byTime);
     return m;
   }
   var fmtWhen = (at) => str(at).slice(5, 10).replace("-", ".") + ". " + str(at).slice(11, 16);
@@ -4772,11 +4788,11 @@ A(z) ${mine.length} feladat a(z) \u201E${other.nev}\u201D al\xE1 ker\xFCl.`)) re
       t.lezarva && "Lez\xE1rva: " + t.lezarva.replace("T", " ")
     ].filter(Boolean).join("\n");
     const act = activeOf(st.sessions), working = !!act && act.feladat_id === t.id && !done;
-    const cmt = done ? null : (cm || commentMap(st.hist)).get(t.id);
+    const all = (cm || commentsOf(st.hist)).get(t.id) || [], cmt = done ? null : all[all.length - 1];
     const cls = "task" + (done ? " done" : "") + (di && !done ? " st-" + di.state : "") + (working ? " working" : "");
     return `<li class="${cls}" data-id="${esc(t.id)}">
     <input type="checkbox" class="chk" data-act="toggle" ${done ? "checked" : ""} aria-label="K\xE9sz">
-    <div class="body" title="${esc(tip)}"><span class="txt">${fmtText(t.feladat, terms)}</span>${catChip(t)}${done ? spentChip(t, now, wm) : ""}${working ? `<span class="chip wk" data-lt title="Folyamatban l\xE9v\u0151 munkamenet">${fmtHMS(durMs(act, now, capOf(live.gap)))}</span>` : ""}${t.megbizo ? `<button type="button" class="chip who" data-act="who" data-who="${esc(t.megbizo)}" title="Megb\xEDz\xF3 \u2013 kattint\xE1sra sz\u0171r\xE9s">${ICON_USER}${hl(t.megbizo, terms.filter((x) => x[0] !== "@" && x[0] !== "#"))}</button>` : ""}${cmt ? `<span class="cmt" title="${esc(fmtWhen(cmt.idopont))}${cmt.regi === "szunet" ? " \xB7 sz\xFCnetn\xE9l" : ""}">\u{1F4AC} ${esc(clip(cmt.uj, 160))}</span>` : ""}</div>
+    <div class="body" title="${esc(tip)}"><span class="txt">${fmtText(t.feladat, terms)}</span>${cntChip(t, all.length)}${catChip(t)}${done ? spentChip(t, now, wm) : ""}${working ? `<span class="chip wk" data-lt title="Folyamatban l\xE9v\u0151 munkamenet">${fmtHMS(durMs(act, now, capOf(live.gap)))}</span>` : ""}${t.megbizo ? `<button type="button" class="chip who" data-act="who" data-who="${esc(t.megbizo)}" title="Megb\xEDz\xF3 \u2013 kattint\xE1sra sz\u0171r\xE9s">${ICON_USER}${hl(t.megbizo, terms.filter((x) => x[0] !== "@" && x[0] !== "#"))}</button>` : ""}${cmt ? `<span class="cmt" title="${esc(fmtWhen(cmt.idopont))}${cmt.regi === "szunet" ? " \xB7 sz\xFCnetn\xE9l" : ""}">\u{1F4AC} ${esc(clip(cmt.uj, 160))}</span>` : ""}</div>
     ${di ? `<span class="chip dl ${di.state}" title="Hat\xE1rid\u0151: ${esc(t.hatarido.replace("T", " "))}">${ICON_CLOCK}${esc(di.label)}</span>` : ""}
     <span class="acts">${done ? "" : working ? `<button type="button" class="icon go-b on" data-act="pause" title="Sz\xFCneteltet\xE9s" aria-label="Sz\xFCneteltet\xE9s">${ICON_PAUSE}</button>` : `<button type="button" class="icon go-b" data-act="start" title="Munka ind\xEDt\xE1sa" aria-label="Munka ind\xEDt\xE1sa">${ICON_PLAY}</button>`}${noteBtn(t)}<button type="button" class="icon tpl-b" data-act="mktpl" title="Sablon k\xE9sz\xEDt\xE9se ebb\u0151l (ism\xE9tl\u0151d\u0151 feladat)" aria-label="Sablon k\xE9sz\xEDt\xE9se">\u21BB</button>${histBtn(t.id)}<button type="button" class="icon" data-act="edit" title="Szerkeszt\xE9s" aria-label="Szerkeszt\xE9s">\u270E</button></span></li>`;
   }
@@ -4785,13 +4801,14 @@ A(z) ${mine.length} feladat a(z) \u201E${other.nev}\u201D al\xE1 ker\xFCl.`)) re
     return e && e.ms >= 3e4 ? `<span class="chip tm" title="R\xE1ford\xEDtott id\u0151: ${fmtWork(e.ms)} (${e.n} munkamenet)">${fmtWork(e.ms)}</span>` : "";
   }
   var noteBtn = (t) => `<button type="button" class="icon note-b${ui.noteOpen === t.id ? " on" : ""}" data-act="note" title="Megjegyz\xE9s hozz\xE1ad\xE1sa" aria-label="Megjegyz\xE9s hozz\xE1ad\xE1sa" aria-expanded="${ui.noteOpen === t.id}">\u{1F4AC}</button>`;
-  var noteRow = (t) => `<li class="hist notef" data-for="${esc(t.id)}"><form class="note-add" data-id="${esc(t.id)}"><input type="text" name="megjegyzes" maxlength="300" autocomplete="off" value="${esc(ui.noteDraft)}" placeholder="Megjegyz\xE9s (pl. mire v\xE1rsz)" aria-label="Megjegyz\xE9s"><button type="submit" class="mini ok">Ment\xE9s</button><button type="button" class="mini" data-act="notex">M\xE9gse</button></form></li>`;
+  var cntChip = (t, n) => n ? `<button type="button" class="chip cn${ui.noteOpen === t.id ? " on" : ""}" data-act="note" title="${n} megjegyz\xE9s \u2013 kattint\xE1sra megny\xEDlik az \xF6sszes" aria-label="${n} megjegyz\xE9s" aria-expanded="${ui.noteOpen === t.id}">\u{1F4AC} ${n}</button>` : "";
+  var noteRow = (t, list = []) => `<li class="hist notef" data-for="${esc(t.id)}">${list.length ? `<ol class="clist">${list.map((e) => `<li><time>${esc(fmtWhen(e.idopont))}</time><span>${e.regi === "szunet" ? "<small>sz\xFCnet oka</small> " : ""}${esc(e.uj)}</span></li>`).join("")}</ol>` : ""}<form class="note-add" data-id="${esc(t.id)}"><input type="text" name="megjegyzes" maxlength="300" autocomplete="off" value="${esc(ui.noteDraft)}" placeholder="Megjegyz\xE9s (pl. mire v\xE1rsz)" aria-label="Megjegyz\xE9s"><button type="submit" class="mini ok">Ment\xE9s</button><button type="button" class="mini" data-act="notex">M\xE9gse</button></form></li>`;
   var histBtn = (id) => `<button type="button" class="icon hist-b${ui.histOpen.has(id) ? " on" : ""}" data-act="hist" title="El\u0151zm\xE9nyek" aria-label="El\u0151zm\xE9nyek" aria-expanded="${ui.histOpen.has(id)}">${ICON_CLOCK}</button>`;
   function histRow(t) {
     const tl = timelineFor(t, st.hist.filter((e) => e.feladat === t.id));
     return `<li class="hist" data-for="${esc(t.id)}"><ol>${tl.map((x) => `<li${x.old ? ' class="old" title="A napl\xF3z\xE1s el\u0151tti id\u0151b\xE9lyegb\u0151l"' : ""}><time>${esc(fmtWhen(x.at))}</time><span>${esc(x.text)}</span></li>`).join("")}</ol></li>`;
   }
-  var taskRows = (t, terms, now, wm, cm) => st.editing === t.id ? editRow(t) : viewRow(t, terms, now, wm, cm) + (ui.noteOpen === t.id ? noteRow(t) : "") + (ui.histOpen.has(t.id) ? histRow(t) : "");
+  var taskRows = (t, terms, now, wm, cm) => st.editing === t.id ? editRow(t) : viewRow(t, terms, now, wm, cm) + (ui.noteOpen === t.id ? noteRow(t, (cm || commentsOf(st.hist)).get(t.id)) : "") + (ui.histOpen.has(t.id) ? histRow(t) : "");
   function editRow(t) {
     return `<li class="task editing" data-id="${esc(t.id)}"><form class="edit" data-id="${esc(t.id)}">
     <textarea name="feladat" rows="2" aria-label="Feladat">${esc(t.feladat)}</textarea>
@@ -4832,7 +4849,7 @@ A(z) ${mine.length} feladat a(z) \u201E${other.nev}\u201D al\xE1 ker\xFCl.`)) re
     const forced = terms.length > 0 || ui.status !== "all" || ui.period !== "all" || ui.cat !== "all";
     const editDay = st.editing ? (st.tasks.find((x) => x.id === st.editing) || {}).datum : null;
     const isOpen = (ds) => forced || ds === editDay || (ui.dayState.has(ds) ? ui.dayState.get(ds) : ds === today || cnt[ds] > (dn[ds] || 0));
-    const wm = workTotals(st.sessions, now, capOf(live.gap)), cm = commentMap(st.hist);
+    const wm = workTotals(st.sessions, now, capOf(live.gap)), cm = commentsOf(st.hist);
     const dayHTML = (cur, ts) => {
       const op = isOpen(cur), nOpen = cnt[cur] - (dn[cur] || 0);
       return `<section class="day${cur === today ? " is-today" : ""}${op ? "" : " collapsed"}"><h2><button type="button" class="dtoggle" data-act="day" data-day="${esc(cur)}" aria-expanded="${op}" title="${op ? "\xD6sszecsuk\xE1s" : "Kinyit\xE1s"}"><span class="chev">\u25BE</span>${esc(dayLabel2(cur))}</button><small>${dn[cur] || 0}/${cnt[cur]} k\xE9sz${!op && nOpen ? ` \xB7 <b>${nOpen} nyitott</b>` : ""}</small></h2><ul>${ts.map((t) => taskRows(t, terms, now, wm, cm)).join("")}</ul></section>`;

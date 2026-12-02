@@ -90,6 +90,7 @@ Frissítéskor elég a `feladatnaplo.html` fájlt lecserélni, az adatok a CSV-k
 **Megjegyzések**
 - Egy feladathoz bármikor fűzhetsz szabad szöveges megjegyzést (legfeljebb 300 karakter, egy sorba tömörítve): a sor végén a 💬 gombbal nyílik a mező, az Enter ment, az Esc vagy a Mégse elvet. Üres szöveget a program nem ment.
 - **Szünetnél**: a Szünet után a Mai sáv alatt opcionális kérdés jelenik meg: *Miért állsz meg, mire vársz?* Az Enter ment, az Esc, a Kihagyás vagy egy új munka indítása elveti. Ezek az „Szünet oka" megjegyzések.
+- A feladat szövege mellett jelvény mutatja, hány megjegyzés van rajta (pl. `💬 3`), kész feladaton is. A jelvényre vagy a 💬 gombra kattintva megnyílik a feladat **összes** megjegyzése időbélyeggel, időrendben (a szünet okai jelölve), alatta új megjegyzés is írható.
 - Az utolsó megjegyzés sárgán látszik a nyitott feladat sorában, és a Mai sávban az aktív feladat alatt, illetve a „Folytatás" gomb alatt, így visszatéréskor azonnal látod, mire vártál. Kész feladat sorában nem látszik. Az összes megjegyzés az Előzmények idővonalán és a napi naplóban időrendben szerepel (`Megjegyzés: …`, `Szünet oka: …`).
 - A megjegyzések a `tortenet.csv`-ben tárolódnak (`mezo = megjegyzes`, `uj` = a szöveg, `regi` = `szunet`, ha szüneteltetéskor íródott), ezért a többi előzményhez hasonlóan csak bővülnek, és gépek között azonosító szerint egyesülnek. A Tárolóban lévő feladatnál a megjegyzés mező nem érhető el.
 - **Fontos**: a 2.12.0-nál régebbi verzió az ismeretlen `megjegyzes` sorokat eldobja, és a következő mentésnél kiírja a fájlból. Ha több gépen használod (munkahely, otthon), mindenhol a frissített fájlt használd.
@@ -192,6 +193,7 @@ Az adatfájlok (`*.csv`, `mentesek/`) a `.gitignore` miatt nem kerülnek verzió
 
 | Verzió | Újdonság |
 |---|---|
+| 2.19.0 | Megjegyzések: a feladat szövege mellett jelvény mutatja a megjegyzések számát (💬 3), kész feladaton is; a jelvényre (vagy a 💬 gombra) kattintva a feladat összes megjegyzése időbélyeggel, időrendben megnyílik, alatta új is írható |
 | 2.18.0 | Kategória-definíciók: a címkére, a besorolás-gombokra, a menüre, a szűrőre és a munkaidő-térkép sávjaira víve megjelenik a definíció; a Kategóriák panelen szerkeszthető (új kategóriánál is megadható); a gyakori nevekhez (support, Napi teendők, Hibakeresés, Meeting, Új fejlesztés) javasolt definíció kerül be, ha a fájlban még nincs `leiras` oszlop; új `leiras` oszlop a `kategoriak.csv`-ben |
 | 2.17.1 | Munkaidő-térkép: a kategória- és a megbízó-kártya széles kijelzőn egymás mellett (két oszlop), keskenyen egymás alatt |
 | 2.17.0 | Összefoglaló: kategóriák szerinti bontás a szövegben, a sorokon a kategória neve, új `kategoria` oszlop a CSV-ben |

@@ -469,6 +469,12 @@ button.hm-c:hover{outline:1px solid var(--ink)}
 .cmt{display:block;margin-top:3px;font-size:12px;color:var(--gold);opacity:.9;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .task.done .cmt{display:none}
 .note-b.on{color:var(--cyan)}
+.chip.cn{margin-left:8px;cursor:pointer;color:var(--gold);border-color:rgba(255,194,51,.4);background:rgba(255,194,51,.08);font:600 11.5px var(--mono);padding:1px 7px}
+.chip.cn:hover,.chip.cn.on{background:rgba(255,194,51,.18);border-color:var(--gold)}
+.clist{list-style:none;margin:0 0 8px;padding:0 0 0 12px;border-left:1px solid rgba(255,194,51,.35)}
+.hist .clist li{display:grid;grid-template-columns:96px minmax(0,1fr);gap:8px;padding:2px 0;font-size:12.5px;color:var(--ink)}
+.clist small{color:var(--gold);font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;margin-right:4px}
+@media (max-width:620px){ .hist .clist li{grid-template-columns:90px minmax(0,1fr)} }
 .note-add{display:flex;gap:8px;align-items:center}
 .note-add input{flex:1 1 auto;padding:6px 9px;font-size:12.5px}
 .ld-note{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px;padding:8px 11px;border:1px solid var(--line2);border-radius:3px;background:rgba(53,224,255,.05)}

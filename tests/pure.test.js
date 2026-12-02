@@ -5,7 +5,7 @@ import { mergeInto, extractTags, cimkeToTags, dueInfo, HEADER, cmpTasks, isParke
 import { detectDelimiter, parseCSV, rowsToTasks, toCSV } from '../src/csv.js';
 import { pkey, normName, parsePeople, peopleToCSV, seedPeople, reconcilePeople, mergePeopleInto, lev, suggestPeople, exactPerson } from '../src/people-model.js';
 import { periodStats, peopleStats } from '../src/stats.js';
-import { diffTasks, makeSnap, mergeHistory, histToCSV, parseHistory, describeEvent, timelineFor, journalDay, fmtWhen, HIST_HEADER, makeComment, commentMap, taskRollup } from '../src/history.js';
+import { diffTasks, makeSnap, mergeHistory, histToCSV, parseHistory, describeEvent, timelineFor, journalDay, fmtWhen, HIST_HEADER, makeComment, commentMap, commentsOf, taskRollup } from '../src/history.js';
 
 const parse = raw => { const d = detectDelimiter(raw); return rowsToTasks(parseCSV(raw, d), d); };
 
@@ -343,6 +343,8 @@ console.log('Minden pure teszt rendben ✔');
   assert(describeEvent({ mezo: 'megjegyzes', regi: '', uj: 'y'.repeat(400) }).length <= 'Megjegyzés: '.length + 300, 'hosszú szöveg csonkolva a leírásban');
   const cm = commentMap([...evs, makeComment('b2', 'másik feladat', '', '2026-11-23T08:00:00'), { id: 'x', feladat: 'a1', idopont: '2026-11-23T12:00:00', mezo: 'statusz', regi: '', uj: 'kesz' }]);
   assert.strictEqual(cm.get('a1').uj, 'Később: "kész" lesz; 2. sor', 'feladatonként a legutóbbi megjegyzés'); assert.strictEqual(cm.get('b2').uj, 'másik feladat'); assert.strictEqual(cm.size, 2);
+  const co = commentsOf([evs[1], evs[0], makeComment('b2', 'másik', '', '2026-11-23T08:00:00'), { id: 'y', feladat: 'a1', idopont: '2026-11-23T12:00:00', mezo: 'statusz', regi: '', uj: 'kesz' }]);
+  assert.deepStrictEqual(co.get('a1').map(e => e.uj), [evs[0].uj, evs[1].uj], 'az összes megjegyzés időrendben (régebbi elöl)'); assert.strictEqual(co.get('b2').length, 1); assert.strictEqual(co.size, 2, 'csak a megjegyzések számítanak');
   // a napi napló és az idővonal is mutatja
   const jd = journalDay([{ id: 'a1', datum: '2026-11-23', feladat: 'Teszt', megbizo: '', hatarido: '', statusz: 'nyitott', tarolo: '', letrehozva: '2026-11-23T08:00:00' }], evs, '2026-11-23');
   assert.deepStrictEqual(jd.map(x => x.text.split(':')[0]), ['Létrehozva', 'Szünet oka', 'Megjegyzés']);

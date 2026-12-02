@@ -103,6 +103,14 @@ export function commentMap(hist){
   return m;
 }
 
+// feladatonként az összes megjegyzés időrendben (régebbi elöl): Map(feladat → [esemény])
+export function commentsOf(hist){
+  const m = new Map();
+  for (const e of hist) if (e.mezo === 'megjegyzes' && str(e.uj).trim()) { let a = m.get(e.feladat); if (!a) m.set(e.feladat, a = []); a.push(e); }
+  for (const a of m.values()) a.sort(byTime);
+  return m;
+}
+
 // "2026-11-09T16:20:05" → "11.09. 16:20"
 export const fmtWhen = at => str(at).slice(5, 10).replace('-', '.') + '. ' + str(at).slice(11, 16);
 

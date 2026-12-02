@@ -707,6 +707,19 @@ tmw95vmnn709k;2026.11.09;Admin felhasználót létre kell hozni magamnak.;nyitot
   await page.type('#list .note-add input', 'második komment'); await page.keyboard.press('Enter'); await sleep(900);
   assert.strictEqual(await nCmt(), cmtN + 1, 'a komment a fájlban');
   assert((await page.$eval(`#list [data-id="${idK}"] .cmt`, e => e.textContent)).includes('második komment'), 'a sorban a legutóbbi komment látszik');
+  // darabszám-jelvény a szöveg mellett, kattintásra az összes komment időbélyeggel
+  const nOwn = await page.evaluate(id => window.__text('tortenet.csv').split('\n').filter(l => l.includes(';megjegyzes;') && l.includes(id)).length, idK);
+  assert(nOwn >= 2, 'legalább két komment van a feladaton: ' + nOwn);
+  assert.strictEqual(await page.$eval(`#list [data-id="${idK}"] .chip.cn`, e => e.textContent.trim()), '💬 ' + nOwn, 'a jelvény a komment-darabszámot mutatja');
+  await page.click(`#list [data-id="${idK}"] .chip.cn`); await page.waitForSelector(`#list [data-for="${idK}"].notef .clist li`);
+  const cl = await page.$$eval(`#list [data-for="${idK}"].notef .clist li`, els => els.map(e => e.textContent));
+  assert.strictEqual(cl.length, nOwn, 'az összes komment látszik a megnyitott panelen: ' + cl.join(' | '));
+  assert(cl.some(x => x.includes('válaszra várok') && x.includes('szünet oka')) && cl[cl.length - 1].includes('második komment'), 'időrendben, a legutóbbi alul: ' + cl.join(' | '));
+  assert(/\d\d\.\d\d\. \d\d:\d\d/.test(cl[0]), 'időbélyeggel');
+  assert.notStrictEqual(await page.$(`#list [data-for="${idK}"].notef .note-add`), null, 'a lista alatt új komment is írható');
+  await (await page.evaluateHandle(id => document.querySelector(`#list [data-id="${id}"]`).closest('ul'), idK)).asElement().screenshot({ path: path.resolve(OUT, 'shot-comment-count.png') });
+  await page.click(`#list [data-id="${idK}"] .chip.cn`); await sleep(200);
+  assert.strictEqual(await page.$(`#list [data-for="${idK}"].notef`), null, 'újabb kattintás bezárja');
   await page.click(`#list [data-id="${idK}"] [data-act="hist"]`);
   const histTxt = await page.$eval(`#list [data-for="${idK}"].hist`, e => e.textContent);
   assert(histTxt.includes('Szünet oka: válaszra várok') && histTxt.includes('Megjegyzés: második komment'), 'az előzmények között időrendben mindkettő: ' + histTxt);
@@ -721,6 +734,7 @@ tmw95vmnn709k;2026.11.09;Admin felhasználót létre kell hozni magamnak.;nyitot
   assert((await page.$eval(`#list [data-id="${idK}"] .cmt`, e => e.textContent)).includes('második komment'), 'újratöltés után is megvan');
   await page.evaluate(id => document.querySelector(`#list [data-id="${id}"] [data-act="toggle"]`).click(), idK); await sleep(300);
   assert.strictEqual(await page.$eval(`#list [data-id="${idK}"] .cmt`, e => getComputedStyle(e).display).catch(() => 'none'), 'none', 'kész feladaton a komment nem látszik a sorban');
+  assert.strictEqual(await page.$eval(`#list [data-id="${idK}"] .chip.cn`, e => e.textContent.trim()), '💬 ' + nOwn, 'kész feladaton is látszik a darabszám');
   assert.strictEqual(await page.evaluate(() => document.querySelectorAll('#list .task.editing').length), 0);
 
   // 19) hónap › hét › nap csoportok a listában + adatgyűjtés hőtérkép-sáv
