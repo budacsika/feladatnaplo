@@ -1,0 +1,35 @@
+/* @theme Sötét HUD */
+/* Alapértelmezett téma. Minden téma csak változókat (és szükség esetén néhány felülírást) tartalmaz; lásd src/themes/README.md */
+:root,
+html[data-theme="hud"]{
+  color-scheme:dark;
+  /* felületek */
+  --bg0:#04080d; --bg1:#07111a; --panel:rgba(9,22,34,.80); --panel2:rgba(14,34,52,.55);
+  --pop:#07131d;                                   /* felugró ablakok: értesítés, lenyíló lista, menü, tooltip */
+  --tab-a:rgba(20,64,92,.94); --tab-b:rgba(9,30,46,.94);          /* beviteli sáv (új feladat) */
+  --today-a:rgba(14,40,60,.88); --today-b:rgba(8,20,32,.88);      /* Mai sáv */
+  --field-bg:rgba(2,12,20,.85);                    /* a fő beviteli mező háttere */
+  --park-a:rgba(30,22,58,.55); --pk-bg:rgba(5,12,20,.5);          /* Tároló */
+  --pcmd-a:rgba(38,28,78,.94); --pcmd-b:rgba(12,22,40,.94);       /* Tároló-beviteli sáv */
+  /* vonalak, szöveg */
+  --line:rgba(80,200,255,.16); --line2:rgba(80,200,255,.34);
+  --ink:#d6eaf5; --ink2:#a9c1cf; --muted:#7f9bae; --dim:#52697b; --big:#e9fbff;
+  /* hangsúlyszínek */
+  --cyan:#35e0ff; --cyan2:#0aa6d8; --btn-a:#34dcff; --gold:#ffc233; --gold2:#b98200;
+  --orange:#ff8a1f; --red:#ff3b4a; --vio:#a88bff; --ok:#3dffa6;
+  --pri-a:#c3b0ff; --pri-b:#8a6bf0; --vio-ink:#d6c9ff;
+  /* szöveg színes alapon */
+  --on-cyan:#02141c; --on-vio:#150b30; --on-red:#fff; --on-cat:#04080d; --mark-ink:#fff; --mk-check:#fff; --hm-ink:#fff;
+  /* ugyanazok csatornánként (átlátszó árnyalatokhoz): rgba(var(--cyan-rgb),.2) */
+  --cyan-rgb:53,224,255; --gold-rgb:255,194,51; --vio-rgb:168,139,255; --red-rgb:255,59,74; --orange-rgb:255,138,31;
+  --line-rgb:80,200,255; --deep-rgb:2,10,16; --shadow-rgb:0,0,0; --muted-rgb:127,155,174; --bg0-rgb:4,8,13;
+  --glow-rgb:0,160,220; --hi-rgb:255,255,255;
+  /* görgetősáv, hőtérkép-sáv */
+  --scroll:#1b3a4f;
+  --hm0:#0d1f2c; --hm-we:#0a1822; --hm1:#12506a; --hm2:#1b86a8; --hm3:#27b6d9; --hm4:#35e0ff;
+  /* logó, gyűrű és oszlopok színátmenete */
+  --ring-a:#8ef6ff; --ring-b:#009fd6; --bar-done-a:#62ecff; --bar-done-b:#0a86b4; --bar-open-a:#ffd868;
+  /* munkaidő-térkép */
+  --tm-bar:#1d9fc4; --tm-ctx:#5a7385; --tm-now:#ffc233; --tm-good:#0ca30c; --tm-axis:#27495c; --tm-grid:#16303f; --tm-surf:#0a1a24;
+  --mono:"Cascadia Mono","Consolas","SF Mono",ui-monospace,monospace;
+}

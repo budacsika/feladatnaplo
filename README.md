@@ -35,6 +35,11 @@ Frissítéskor elég a `feladatnaplo.html` fájlt lecserélni, az adatok a CSV-k
 - Alapból nyitva: a jelenlegi hét és minden hónap/hét/nap, amelyikben megoldatlan feladat van; a csupa kész, régebbi csoportok zárva. Keresés/szűrés közben minden találat látszik; a „Mind kinyit" és az „Alapnézet" gombok a csoportokra is hatnak; nyomtatásban minden kinyílik
 - **Adatgyűjtés hőtérkép-sáv** a lista fölött: egy négyzet egy nap (oszlop egy hét, hétfőtől vasárnapig), színe a napi feladatok számát mutatja, arany pont = van nyitott feladat, arany keret = ma. Az összegző sor: mióta, hány nap, hány munkanap, hány feladat. A négyzetre kattintva a lista az adott naphoz ugrik (kinyitja a hetét és a hónapját is)
 
+**Témák**
+- A fejléc jobb oldalán a „Téma" választóval kapcsolható a megjelenés (jelenleg: *Sötét HUD* – az alap, és *Világos*). A választás a böngészőben marad meg, nem kerül a CSV-fájlokba, és a nyomtatást nem érinti.
+- Minden téma egy külön CSS-fájl a `src/themes/` mappában, amely csak változókat (színeket) tartalmaz; a `npm run build` mindet beleépíti az egyetlen HTML-be. Új téma készítése: lásd `src/themes/README.md`.
+- A kategóriák színei a kategóriáké (`kategoriak.csv`), nem a témáé.
+
 **Kategóriák**
 - Minden feladat besorolható egy kategóriába: alapból *Hibakeresés*, *Új fejlesztés*, *Rendszeres*; saját kategória bármikor felvehető. Minden kategóriának saját színe van, a feladat sorában színes címkeként látszik.
 - Új feladatnál az űrlap „Kategória” sorában egy kattintással kijelölhető (újabb kattintás törli; a „megtart” pipa a kategóriát is megtartja). Meglévő feladatnál a soron lévő címkére (kategória nélkül: halvány „+ kategória”) kattintva nyílik a választó, ahonnan új kategória is felvehető; a szerkesztő sorban és a sablon-űrlapon is van választó.
@@ -185,6 +190,7 @@ npm run test:ui   # csak a böngészős teszt
 - `tests/summary.test.js`: az összefoglaló modellje, szövege és CSV-je (köztük a képlet-védelem)
 - `tests/notify.test.js`: mikor kell határidő-jelzést adni (szakaszok, kulcsok, karbantartás)
 - `tests/categories.test.js`: kategóriák (lista, CSV, szín, egyeztetés, egyesítés), a `kategoria` oszlop a feladat- és sablon-CSV-ben, öröklés a sablonból
+- `tests/themes.test.js`: a téma-fájlok teljessége (minden változó megvan, nincs elgépelés), nincs fix szín a stíluslapon, a JS-ben és a sablonban.
 - `tests/ui.test.js`: headless Chrome memóriabeli mappa-szimulációval. Lefedi a csatlakozást és migrációt, felvitelt, szűrést, szerkesztést, autocomplete-et, megbízói panelt, dashboardot, Tárolót, összecsukható napokat, előzményeket és a napi naplót, a Live Desket (indítás, váltás, szünet, kész, frissítés utáni helyreállás, alvás és óraugrás vezérelt órával, statisztika, munkaidő-térkép, megjegyzések), nyomtatást, telefonos nézetet, külső módosítást, billentyűket. A „ma" fix (2026-11-09), így a teszt bármikor ugyanúgy fut. A képernyőképek a `tests/out` mappába kerülnek.
 - A UI-teszt Chrome-ot keres a szokásos helyeken; ha máshol van, add meg a `CHROME_PATH` környezeti változóval.
 
@@ -194,6 +200,7 @@ Az adatfájlok (`*.csv`, `mentesek/`) a `.gitignore` miatt nem kerülnek verzió
 
 | Verzió | Újdonság |
 |---|---|
+| 2.21.0 | Témák: a színek változókba kerültek (a fix színek is), a kinézet témafájlokból épül (`src/themes/*.css`), téma-választó a fejlécben, mintatéma: Világos; a Sötét HUD kinézete változatlan |
 | 2.20.0 | Szüneteltetett nyitott feladaton `⏸` jelzés és az eddig ráfordított idő; futó feladaton a korábbi munkamenetek összege (`korábban …`) |
 | 2.19.0 | Megjegyzések: a feladat szövege mellett jelvény mutatja a megjegyzések számát (💬 3), kész feladaton is; a jelvényre (vagy a 💬 gombra) kattintva a feladat összes megjegyzése időbélyeggel, időrendben megnyílik, alatta új is írható |
 | 2.18.0 | Kategória-definíciók: a címkére, a besorolás-gombokra, a menüre, a szűrőre és a munkaidő-térkép sávjaira víve megjelenik a definíció; a Kategóriák panelen szerkeszthető (új kategóriánál is megadható); a gyakori nevekhez (support, Napi teendők, Hibakeresés, Meeting, Új fejlesztés) javasolt definíció kerül be, ha a fájlban még nincs `leiras` oszlop; új `leiras` oszlop a `kategoriak.csv`-ben |

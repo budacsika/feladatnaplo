@@ -1149,6 +1149,35 @@ tmw95vmnn709k;2026.11.09;Admin felhasználót létre kell hozni magamnak.;nyitot
   await page.click('#tpl .tpl-form [data-tact=cancel]'); await page.click('#sumClose'); await page.click('#btnTpl');
   await page.setViewport({ width: 1280, height: 1000 });
 
+  // 27) témák: választó, megjegyzett választás, a diagramok és az űrlapmezők is követik
+  assert.strictEqual(await page.$eval('#themeSel', e => !e.hidden), true, 'több témánál látszik a téma-választó');
+  const thIds = await page.$$eval('#themeSel option', os => os.map(o => o.value));
+  assert(thIds[0] === 'hud' && thIds.includes('light'), 'a Sötét HUD az első, van világos téma: ' + thIds);
+  assert.strictEqual(await page.evaluate(() => document.documentElement.dataset.theme), 'hud', 'alapból a Sötét HUD');
+  const thProbe = () => page.evaluate(() => { const cs = e => getComputedStyle(e), h = document.querySelector('#dash svg rect[style], #dash svg circle[style], #dash svg line[style]'), f = document.querySelector('#fText');
+    return { panel: cs(document.querySelector('.day ul')).backgroundColor, scheme: cs(document.documentElement).colorScheme, cyan: cs(document.documentElement).getPropertyValue('--cyan').trim(), heat: h ? [cs(h).fill, cs(h).stroke].join() : null, hm: (e => e ? cs(e).backgroundColor : null)(document.querySelector('.hm-c.l1, .hm-c.l2, .hm-c.l3, .hm-c.l4')), field: cs(f).backgroundColor, ink: cs(document.querySelector('.task .txt')).color }; });
+  const thDark = await thProbe();
+  await page.select('#themeSel', 'light'); await sleep(250);
+  const thLight = await thProbe();
+  assert.strictEqual(await page.evaluate(() => document.documentElement.dataset.theme), 'light'); assert.strictEqual(await page.evaluate(() => localStorage.getItem('feladatnaplo.theme')), 'light', 'a választás megmarad a böngészőben');
+  assert(thDark.panel !== thLight.panel && thDark.cyan !== thLight.cyan && thDark.field !== thLight.field && thDark.ink !== thLight.ink, 'a felületek és a színek változnak: ' + JSON.stringify([thDark, thLight]));
+  assert(/light/.test(thLight.scheme) && /dark/.test(thDark.scheme), 'a beépített elemek (naptár, görgetősáv) is a témához igazodnak');
+  assert(thDark.heat, 'van JS-ből rajzolt SVG-elem, amit ellenőrizni lehet'); assert.notStrictEqual(thDark.heat, thLight.heat, 'a JS-ből rajzolt SVG is követi a témát: ' + thDark.heat + ' / ' + thLight.heat);
+  if (thDark.hm) assert.notStrictEqual(thDark.hm, thLight.hm, 'a hőtérkép-sáv is követi a témát');
+  await page.evaluate(() => scrollTo(0, 0)); await sleep(200);
+  await page.screenshot({ path: path.resolve(OUT, 'shot-theme-light.png') });
+  await (await page.$('.wrap')).screenshot({ path: path.resolve(OUT, 'shot-theme-light-full.png') });
+  await page.reload(); await page.waitForSelector('#list .task'); await sleep(300);
+  assert.strictEqual(await page.evaluate(() => [document.documentElement.dataset.theme, document.querySelector('#themeSel').value]).then(x => x.join()), 'light,light', 'újratöltés után is a világos téma');
+  await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2 }); await sleep(300);
+  assert.strictEqual(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), true, '390px: a téma-választó nem okoz oldalirányú görgetést');
+  await page.screenshot({ path: path.resolve(OUT, 'shot-theme-light-390.png') });
+  await page.setViewport({ width: 1280, height: 1000 });
+  await page.evaluate(() => localStorage.setItem('feladatnaplo.theme', 'nincs-ilyen')); await page.reload(); await page.waitForSelector('#list .task');
+  assert.strictEqual(await page.evaluate(() => document.documentElement.dataset.theme), 'hud', 'ismeretlen téma helyett az alapértelmezett');
+  await page.select('#themeSel', 'hud'); await sleep(150);
+  assert.strictEqual(await page.evaluate(() => localStorage.getItem('feladatnaplo.theme')), 'hud');
+
   assert.deepStrictEqual(errors, [], 'nincs JS hiba: ' + errors.join(' | '));
   console.log('UI teszt rendben ✔');
   await browser.close();

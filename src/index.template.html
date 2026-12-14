@@ -5,12 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Feladatnapló</title>
 @@STYLE@@
+<script>try{var t=localStorage.getItem('feladatnaplo.theme');if(t)document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
-  <linearGradient id="gRing" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8ef6ff"/><stop offset="1" stop-color="#009fd6"/></linearGradient>
-  <linearGradient id="gBarDone" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#62ecff"/><stop offset="1" stop-color="#0a86b4"/></linearGradient>
-  <linearGradient id="gBarOpen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd868"/><stop offset="1" stop-color="#b98200"/></linearGradient>
+  <linearGradient id="gRing" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--ring-a)"/><stop offset="1" style="stop-color:var(--ring-b)"/></linearGradient>
+  <linearGradient id="gBarDone" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--bar-done-a)"/><stop offset="1" style="stop-color:var(--bar-done-b)"/></linearGradient>
+  <linearGradient id="gBarOpen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--bar-open-a)"/><stop offset="1" style="stop-color:var(--gold2)"/></linearGradient>
   <filter id="fGlow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="2.4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
 </defs></svg>
 
@@ -19,11 +20,11 @@
 
   <header class="top">
     <div class="brand">
-      <svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21" fill="none" stroke="#35e0ff" stroke-width="1.5" stroke-dasharray="3 3"/><circle cx="24" cy="24" r="15" fill="none" stroke="#35e0ff" stroke-width="2"/><circle cx="24" cy="24" r="8" fill="rgba(53,224,255,.25)" stroke="#8ef6ff" stroke-width="1.5"/><path d="M24 3v8M24 37v8M3 24h8M37 24h8" stroke="#ffc233" stroke-width="2"/></svg>
+      <svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21" fill="none" style="stroke:var(--cyan)" stroke-width="1.5" stroke-dasharray="3 3"/><circle cx="24" cy="24" r="15" fill="none" style="stroke:var(--cyan)" stroke-width="2"/><circle cx="24" cy="24" r="8" style="fill:rgba(var(--cyan-rgb),.25);stroke:var(--ring-a)" stroke-width="1.5"/><path d="M24 3v8M24 37v8M3 24h8M37 24h8" style="stroke:var(--gold)" stroke-width="2"/></svg>
       <div><h1>FELADATNAPLÓ</h1><div class="cap">műveleti napló · v<span id="ver"></span></div></div>
     </div>
     <div class="hud-clock"><div class="clock mono" id="clock">--:--:--</div><div class="cap" id="dateLine"></div></div>
-    <div class="hud-right"><span id="alertBadge"></span><span class="notif"><select id="notifLead" hidden aria-label="Értesítés ennyivel a határidő előtt" title="Ennyivel a határidő előtt jelez"><option value="15">15 p</option><option value="30">30 p</option><option value="60">60 p</option><option value="120">120 p</option></select><button id="btnNotif" class="bell" type="button" aria-pressed="false" title="Határidő-értesítések bekapcsolása">🔔</button></span><button id="pill" class="pill warn" type="button"><i></i><span>Indítás…</span></button></div>
+    <div class="hud-right"><select id="themeSel" class="theme-sel" aria-label="Téma" title="Megjelenési téma" hidden></select><span id="alertBadge"></span><span class="notif"><select id="notifLead" hidden aria-label="Értesítés ennyivel a határidő előtt" title="Ennyivel a határidő előtt jelez"><option value="15">15 p</option><option value="30">30 p</option><option value="60">60 p</option><option value="120">120 p</option></select><button id="btnNotif" class="bell" type="button" aria-pressed="false" title="Határidő-értesítések bekapcsolása">🔔</button></span><button id="pill" class="pill warn" type="button"><i></i><span>Indítás…</span></button></div>
   </header>
 
   <form id="addForm" class="panel cmd" autocomplete="off">

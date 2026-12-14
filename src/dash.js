@@ -23,8 +23,8 @@ export function urgency(now = Date.now()){
 export function ringSVG(done, total){
   const R = 44, C = 2*Math.PI*R, pct = total ? done/total : 0;
   return `<svg viewBox="0 0 120 120" class="ring-svg" role="img" aria-label="Mai teljesítés">
-    <circle class="spin" cx="60" cy="60" r="57" fill="none" stroke="rgba(53,224,255,.4)" stroke-width="1.5" stroke-dasharray="1.5 5"/>
-    <circle cx="60" cy="60" r="${R}" fill="none" stroke="rgba(53,224,255,.12)" stroke-width="11"/>
+    <circle class="spin" cx="60" cy="60" r="57" fill="none" style="stroke:rgba(var(--cyan-rgb),.4)" stroke-width="1.5" stroke-dasharray="1.5 5"/>
+    <circle cx="60" cy="60" r="${R}" fill="none" style="stroke:rgba(var(--cyan-rgb),.12)" stroke-width="11"/>
     <circle cx="60" cy="60" r="${R}" fill="none" stroke="url(#gRing)" stroke-width="11" stroke-dasharray="${(C*pct).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 60 60)" filter="url(#fGlow)"/>
     <text x="60" y="58" text-anchor="middle" class="rt-big" style="font-size:27px">${total ? Math.round(pct*100) + '%' : '—'}</text>
     <text x="60" y="80" text-anchor="middle" class="rt-sm" style="font-size:17px">${done}/${total}</text></svg>`;
@@ -35,13 +35,13 @@ export function weekChart(stats, days, today){
   const max = Math.max(3, ...days.map(d => stats.per[d].total));
   let s = `<svg viewBox="0 0 ${W} ${H}" class="chart" role="img" aria-label="Heti feladatok napokra bontva">`;
   for (const l of [0, .5, 1]) {
-    s += `<line x1="0" x2="${W}" y1="${base - hmax*l}" y2="${base - hmax*l}" stroke="rgba(53,224,255,${l ? .10 : .3})" stroke-dasharray="${l ? '2 4' : '0'}"/>`;
-    if (l) s += `<text x="${W}" y="${base - hmax*l - 3}" text-anchor="end" style="font-size:9px;fill:rgba(127,155,174,.7)">${Math.round(max*l)}</text>`;
+    s += `<line x1="0" x2="${W}" y1="${base - hmax*l}" y2="${base - hmax*l}" style="stroke:rgba(var(--cyan-rgb),${l ? .10 : .3})" stroke-dasharray="${l ? '2 4' : '0'}"/>`;
+    if (l) s += `<text x="${W}" y="${base - hmax*l - 3}" text-anchor="end" style="font-size:9px;fill:rgba(var(--muted-rgb),.7)">${Math.round(max*l)}</text>`;
   }
   days.forEach((d,i) => {
     const p = stats.per[d], x = x0 + i*slot + (slot - bw)/2, hd = hmax*p.done/max, ho = hmax*p.open/max, isT = d === today;
     s += `<g><title>${d}: ${p.total} tétel (${p.done} kész, ${p.open} nyitott)${p.workMs ? ' · mért idő: ' + fmtWork(p.workMs) : ''}</title>`;
-    if (isT) s += `<rect x="${x - 8}" y="2" width="${bw + 16}" height="${H - 4}" fill="rgba(255,194,51,.06)" stroke="rgba(255,194,51,.25)" stroke-dasharray="2 3"/>`;
+    if (isT) s += `<rect x="${x - 8}" y="2" width="${bw + 16}" height="${H - 4}" style="fill:rgba(var(--gold-rgb),.06);stroke:rgba(var(--gold-rgb),.25)" stroke-dasharray="2 3"/>`;
     s += `<rect x="${x}" y="0" width="${bw}" height="${base}" fill="transparent"/>`;
     if (p.done) s += `<rect x="${x}" y="${(base-hd).toFixed(1)}" width="${bw}" height="${hd.toFixed(1)}" fill="url(#gBarDone)"/>`;
     if (p.open) s += `<rect x="${x}" y="${(base-hd-ho).toFixed(1)}" width="${bw}" height="${ho.toFixed(1)}" fill="url(#gBarOpen)"/>`;
@@ -59,15 +59,15 @@ export function monthChart(stats, md, today){
   const max = Math.max(3, ...md.days.map(d => stats.per[d].total));
   let s = `<svg viewBox="0 0 ${W} ${H}" class="chart" role="img" aria-label="Havi feladatok napokra bontva">`;
   for (const l of [0, .5, 1]) {
-    s += `<line x1="0" x2="${W}" y1="${base - hmax*l}" y2="${base - hmax*l}" stroke="rgba(53,224,255,${l ? .10 : .3})" stroke-dasharray="${l ? '2 4' : '0'}"/>`;
-    if (l) s += `<text x="${W}" y="${base - hmax*l - 3}" text-anchor="end" style="font-size:9px;fill:rgba(127,155,174,.7)">${Math.round(max*l)}</text>`;
+    s += `<line x1="0" x2="${W}" y1="${base - hmax*l}" y2="${base - hmax*l}" style="stroke:rgba(var(--cyan-rgb),${l ? .10 : .3})" stroke-dasharray="${l ? '2 4' : '0'}"/>`;
+    if (l) s += `<text x="${W}" y="${base - hmax*l - 3}" text-anchor="end" style="font-size:9px;fill:rgba(var(--muted-rgb),.7)">${Math.round(max*l)}</text>`;
   }
   md.days.forEach((d,i) => {
     const p = stats.per[d], x = x0 + i*slot + (slot - bw)/2, hd = hmax*p.done/max, ho = hmax*p.open/max, isT = d === today;
     const [yy, mm, dd] = d.split('-').map(Number), wdn = new Date(yy, mm-1, dd).getDay(), we = wdn === 0 || wdn === 6;
     s += `<g><title>${d}: ${p.total} tétel (${p.done} kész, ${p.open} nyitott)${p.workMs ? ' · mért idő: ' + fmtWork(p.workMs) : ''}</title>`;
-    if (we) s += `<rect x="${x0 + i*slot}" y="0" width="${slot}" height="${base}" fill="rgba(127,155,174,.06)"/>`;
-    if (isT) s += `<rect x="${x0 + i*slot}" y="2" width="${slot}" height="${H - 4}" fill="rgba(255,194,51,.08)" stroke="rgba(255,194,51,.3)" stroke-dasharray="2 3"/>`;
+    if (we) s += `<rect x="${x0 + i*slot}" y="0" width="${slot}" height="${base}" style="fill:rgba(var(--muted-rgb),.06)"/>`;
+    if (isT) s += `<rect x="${x0 + i*slot}" y="2" width="${slot}" height="${H - 4}" style="fill:rgba(var(--gold-rgb),.08);stroke:rgba(var(--gold-rgb),.3)" stroke-dasharray="2 3"/>`;
     s += `<rect x="${x}" y="0" width="${bw}" height="${base}" fill="transparent"/>`;
     if (p.done) s += `<rect x="${x}" y="${(base-hd).toFixed(1)}" width="${bw.toFixed(1)}" height="${hd.toFixed(1)}" fill="url(#gBarDone)"/>`;
     if (p.open) s += `<rect x="${x}" y="${(base-hd-ho).toFixed(1)}" width="${bw.toFixed(1)}" height="${ho.toFixed(1)}" fill="url(#gBarOpen)"/>`;
@@ -85,9 +85,9 @@ export function heatCal(stats, md, today){
   md.days.forEach((d,i) => {
     const k = lead + i, x = (k % 7)*step, y = 14 + Math.floor(k/7)*step, p = stats.per[d];
     s += `<g><title>${d}: ${p.total} tétel (${p.done} kész, ${p.open} nyitott)${p.workMs ? ' · mért idő: ' + fmtWork(p.workMs) : ''}</title>
-      <rect x="${x}" y="${y}" width="${cell}" height="${cell}" rx="2" fill="${p.total ? `rgba(53,224,255,${(.16 + .74*p.total/max).toFixed(2)})` : 'rgba(53,224,255,.05)'}" stroke="${d === today ? '#ffc233' : 'rgba(53,224,255,.12)'}" stroke-width="${d === today ? 1.6 : 1}"/>
-      <text x="${x + 4}" y="${y + 12}" style="font-size:10px;fill:${p.total ? '#fff' : 'rgba(127,155,174,.7)'}">${+d.slice(8)}</text>
-      ${p.open ? `<circle cx="${x + cell - 6}" cy="${y + cell - 6}" r="2.8" fill="#ffc233"/>` : ''}</g>`;
+      <rect x="${x}" y="${y}" width="${cell}" height="${cell}" rx="2" style="fill:${p.total ? `rgba(var(--cyan-rgb),${(.16 + .74*p.total/max).toFixed(2)})` : 'rgba(var(--cyan-rgb),.05)'};stroke:${d === today ? 'var(--gold)' : 'rgba(var(--cyan-rgb),.12)'}" stroke-width="${d === today ? 1.6 : 1}"/>
+      <text x="${x + 4}" y="${y + 12}" style="font-size:10px;fill:${p.total ? 'var(--hm-ink)' : 'rgba(var(--muted-rgb),.7)'}">${+d.slice(8)}</text>
+      ${p.open ? `<circle cx="${x + cell - 6}" cy="${y + cell - 6}" r="2.8" style="fill:var(--gold)"/>` : ''}</g>`;
   });
   return s + '</svg>';
 }

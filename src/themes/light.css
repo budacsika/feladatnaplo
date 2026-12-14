@@ -1,0 +1,36 @@
+/* @theme Világos */
+/* Mintatéma: világos felület. Másolható kiindulásnak: az összes változót tartalmazza (lásd src/themes/README.md) */
+html[data-theme="light"]{
+  color-scheme:light;
+  /* felületek */
+  --bg0:#eef3f8; --bg1:#e2ebf3; --panel:rgba(255,255,255,.88); --panel2:rgba(244,248,252,.85);
+  --pop:#ffffff;
+  --tab-a:rgba(205,227,243,.96); --tab-b:rgba(226,240,250,.96);
+  --today-a:rgba(255,255,255,.96); --today-b:rgba(236,245,251,.96);
+  --field-bg:rgba(255,255,255,.96);
+  --park-a:rgba(232,225,252,.85); --pk-bg:rgba(247,244,254,.8);
+  --pcmd-a:rgba(224,216,250,.96); --pcmd-b:rgba(240,236,253,.96);
+  /* vonalak, szöveg */
+  --line:rgba(10,100,150,.20); --line2:rgba(10,100,150,.40);
+  --ink:#14283a; --ink2:#34506a; --muted:#566f84; --dim:#8196a8; --big:#0b2233;
+  /* hangsúlyszínek */
+  --cyan:#0a86b4; --cyan2:#0a6f99; --btn-a:#1aa6d6; --gold:#b87800; --gold2:#8a5a00;
+  --orange:#cc5f0a; --red:#cf2a3a; --vio:#6a4fd0; --ok:#0b9a5f;
+  --pri-a:#9a86f2; --pri-b:#6a4fd0; --vio-ink:#4a34b0;
+  /* szöveg színes alapon */
+  --on-cyan:#ffffff; --on-vio:#ffffff; --on-red:#9b1020; --on-cat:#14283a; --mark-ink:#14283a; --mk-check:#ffffff; --hm-ink:#0b2233;
+  /* csatornák */
+  --cyan-rgb:10,134,180; --gold-rgb:184,120,0; --vio-rgb:106,79,208; --red-rgb:207,42,58; --orange-rgb:204,95,10;
+  --line-rgb:10,100,150; --deep-rgb:255,255,255; --shadow-rgb:20,40,60; --muted-rgb:86,111,132; --bg0-rgb:238,243,248;
+  --glow-rgb:110,185,225; --hi-rgb:20,40,60;
+  /* görgetősáv, hőtérkép-sáv */
+  --scroll:#aebfcc;
+  --hm0:#e3ebf2; --hm-we:#d6e1ea; --hm1:#c2e3f1; --hm2:#86c8e2; --hm3:#3fa8cf; --hm4:#0a86b4;
+  /* logó, gyűrű és oszlopok színátmenete */
+  --ring-a:#4cc3ea; --ring-b:#0a86b4; --bar-done-a:#4fc6ea; --bar-done-b:#0a7aa6; --bar-open-a:#f0b94a;
+  /* munkaidő-térkép */
+  --tm-bar:#2a9cc4; --tm-ctx:#8aa0b2; --tm-now:#c98400; --tm-good:#1a9a3a; --tm-axis:#b4c6d4; --tm-grid:#dbe5ed; --tm-surf:#ffffff;
+}
+
+/* Felülírások: a kategóriák színe világos alapon sötétebb szövegárnyalatot kap (a színek maguk a kategóriáké, a kategóriák.csv-ből jönnek) */
+html[data-theme="light"] :is(.chip.cat:not(.none), .cpill:not(.on):not(.more), .trow .tcat){color:color-mix(in srgb, var(--cc) 52%, var(--ink))}

@@ -1,6 +1,8 @@
 // Közös állapot és konstansok (st, ui, ov), DOM-segédek
 
-export const VERSION = typeof __VERSION__ === 'string' ? __VERSION__ : 'dev';   // a build a package.json verziójából tölti be
+export const VERSION = typeof __VERSION__ === 'string' ? __VERSION__ : 'dev';
+export const THEMES = typeof __THEMES__ === 'object' ? __THEMES__ : [{ id: 'hud', name: 'Sötét HUD' }];   // a build a src/themes/*.css fájlokból tölti be
+export const LS_THEME = 'feladatnaplo.theme';   // a build a package.json verziójából tölti be
 
 /* ---------- állapot ---------- */
 export const FILE_NAME = 'feladatnaplo.csv', BACKUP_DIR = 'mentesek', BACKUP_KEEP = 60;

@@ -5,6 +5,7 @@ import { generateDue } from './templates.js';
 import { render } from './render.js';
 import { $, VERSION, st } from './state.js';
 import { renderStatus } from './status.js';
+import { initTheme } from './theme.js';
 import { idbGet, loadMirror, openFolder } from './storage.js';
 import { todayStr } from './util.js';
 import './events.js';
@@ -15,6 +16,7 @@ setInterval(tick, 1000);
 (async function init(){
   const ready = () => { st.booted = true; generateDue(); };                 // az indulás lezajlott: a sablonokból esedékes feladatok létrehozhatók
   $('#ver').textContent = VERSION;
+  initTheme();
   $('#fDate').value = todayStr();
   loadMirror(); render(); syncSeg(); tick();
   $('#fText').focus();
