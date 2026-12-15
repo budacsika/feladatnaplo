@@ -1178,6 +1178,37 @@ tmw95vmnn709k;2026.11.09;Admin felhasználót létre kell hozni magamnak.;nyitot
   await page.select('#themeSel', 'hud'); await sleep(150);
   assert.strictEqual(await page.evaluate(() => localStorage.getItem('feladatnaplo.theme')), 'hud');
 
+  // 28) törlés a Tárolóból: ha a lemezre mentés nem sikerül, a törlés a következő indításkor sem vész el (tombstone-ok a helyi tükörben)
+  {
+    const ctx = await browser.createBrowserContext(), pg = await ctx.newPage();
+    pg.on('dialog', d => d.accept()); await pg.evaluateOnNewDocument(MOCK); await pg.evaluateOnNewDocument(() => { window.__fail = false; });
+    const H = 'id;datum;feladat;megbizo;hatarido;statusz;letrehozva;modositva;lezarva;tarolo;kategoria';
+    const SEED = '﻿' + H + '\r\nt1;2026-11-09;"Normál";;;nyitott;2026-11-09T09:00:00;2026-11-09T09:00:00;;;\r\np1;;"Tárolós A";;;nyitott;2026-11-09T09:01:00;2026-11-09T09:01:00;;igen;\r\np2;;"Tárolós B";;;nyitott;2026-11-09T09:02:00;2026-11-09T09:02:00;;igen;\r\n';
+    const conn = async () => { await pg.click('#pill'); await pg.waitForFunction(() => /ok|err|warn/.test(document.querySelector('#pill').className), { timeout: 4000 }); await sleep(500); };
+    const park = () => pg.$$eval('.pkrow .txt', e => e.map(x => x.textContent.trim()));
+    const snap = () => pg.evaluate(() => Object.fromEntries(window.__list().filter(n => n.endsWith('.csv')).map(n => [n, window.__text(n)])));
+    const dropH = () => pg.evaluate(() => new Promise(r => { const q = indexedDB.deleteDatabase('feladatnaplo-mytask'); q.onsuccess = q.onerror = q.onblocked = () => r(); }));
+    const failOn = () => pg.evaluate(async () => { const fh = await window.__root.getFileHandle('feladatnaplo.csv'); const P = Object.getPrototypeOf(fh); if (!P.__orig) { P.__orig = P.createWritable; P.createWritable = async function(){ if (window.__fail) { const e = new Error('locked'); e.name = 'NoModificationAllowedError'; throw e; } return P.__orig.call(this); }; } });
+    const delP = async id => { await pg.evaluate(() => { if (document.querySelector('#parkToggle').textContent.includes('kinyit')) document.querySelector('#parkToggle').click(); }); await sleep(150);
+      await pg.click(`.pkrow[data-id="${id}"] [data-act="edit"]`); await pg.waitForSelector('[data-act="del"]'); await pg.click('[data-act="del"]'); await sleep(900); };
+    const nextDay = async files => { await dropH(); await pg.reload(); await pg.evaluate(f => { for (const [n, t] of Object.entries(f)) window.__put(n, t); }, files); await conn(); };
+    await pg.goto(HTML); await pg.evaluate(x => window.__put('feladatnaplo.csv', x), SEED); await conn(); await failOn();
+    assert.deepStrictEqual(await park(), ['Tárolós A', 'Tárolós B']);
+    await delP('p1');                                                         // normál törlés: a lemezre is kikerül
+    assert.strictEqual((await snap())['feladatnaplo.csv'].includes('Tárolós A'), false, 'sikeres mentés után a lemezről is eltűnik');
+    assert.strictEqual(await pg.evaluate(() => [localStorage.getItem('feladatnaplo.v1.offline'), localStorage.getItem('feladatnaplo.v1.deleted')].join()), ',', 'sikeres mentés után nincs függő jelző');
+    await pg.evaluate(() => { window.__fail = true; }); await delP('p2');     // a fájl zárolt: a mentés hibás
+    assert.deepStrictEqual(await park(), [], 'a felületen eltűnt');
+    let f2 = await snap(); assert(f2['feladatnaplo.csv'].includes('Tárolós B'), 'a lemezen még ott van (a mentés nem sikerült)');
+    assert.strictEqual(await pg.evaluate(() => localStorage.getItem('feladatnaplo.v1.offline')), '1', 'függő mentés jelzése');
+    assert(await pg.evaluate(() => localStorage.getItem('feladatnaplo.v1.deleted')), 'a törlés-jelzés is megmarad');
+    await nextDay(f2);                                                       // „másnap": a böngészőt újraindítják, a fájl változatlan
+    assert.deepStrictEqual(await park(), [], 'másnap sem támad fel a törölt Tárolós feladat');
+    assert.strictEqual((await snap())['feladatnaplo.csv'].includes('Tárolós B'), false, 'az újrakapcsolódáskor a lemezről is kikerül');
+    assert.strictEqual(await pg.evaluate(() => [localStorage.getItem('feladatnaplo.v1.offline'), localStorage.getItem('feladatnaplo.v1.deleted')].join()), ',', 'a sikeres mentés után a jelzők törlődnek');
+    await ctx.close();
+  }
+
   assert.deepStrictEqual(errors, [], 'nincs JS hiba: ' + errors.join(' | '));
   console.log('UI teszt rendben ✔');
   await browser.close();

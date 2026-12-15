@@ -7,7 +7,7 @@ export const LS_THEME = 'feladatnaplo.theme';   // a build a package.json verzi√
 /* ---------- √°llapot ---------- */
 export const FILE_NAME = 'feladatnaplo.csv', BACKUP_DIR = 'mentesek', BACKUP_KEEP = 60;
 
-export const DB_NAME = 'feladatnaplo-mytask', STORE = 'kv', LS = 'feladatnaplo.v1', LS_OFF = 'feladatnaplo.v1.offline', LS_DASH = 'feladatnaplo.dash', LS_P = 'feladatnaplo.v1.people', LS_PPL = 'feladatnaplo.ppl', LS_PARK = 'feladatnaplo.park', PEOPLE_FILE = 'megbizok.csv', HIST_FILE = 'tortenet.csv', LS_H = 'feladatnaplo.v1.hist', LS_JRN = 'feladatnaplo.journal', SESS_FILE = 'munkamenetek.csv', LS_S = 'feladatnaplo.v1.sessions', LS_HB = 'feladatnaplo.live.hb', LS_TM = 'feladatnaplo.tmap', TPL_FILE = 'sablonok.csv', LS_T = 'feladatnaplo.v1.templates', LS_TPL = 'feladatnaplo.tpl', LS_NOTIF = 'feladatnaplo.notif', LS_NSENT = 'feladatnaplo.notif.sent';
+export const DB_NAME = 'feladatnaplo-mytask', STORE = 'kv', LS = 'feladatnaplo.v1', LS_OFF = 'feladatnaplo.v1.offline', LS_DEL = 'feladatnaplo.v1.deleted', LS_DASH = 'feladatnaplo.dash', LS_P = 'feladatnaplo.v1.people', LS_PPL = 'feladatnaplo.ppl', LS_PARK = 'feladatnaplo.park', PEOPLE_FILE = 'megbizok.csv', HIST_FILE = 'tortenet.csv', LS_H = 'feladatnaplo.v1.hist', LS_JRN = 'feladatnaplo.journal', SESS_FILE = 'munkamenetek.csv', LS_S = 'feladatnaplo.v1.sessions', LS_HB = 'feladatnaplo.live.hb', LS_TM = 'feladatnaplo.tmap', TPL_FILE = 'sablonok.csv', LS_T = 'feladatnaplo.v1.templates', LS_TPL = 'feladatnaplo.tpl', LS_NOTIF = 'feladatnaplo.notif', LS_NSENT = 'feladatnaplo.notif.sent';
 
 export const st = { tasks:[], deleted:new Set(), mode:'none', dir:null, fh:null, lastMod:0,
   dirty:false, saving:false, err:null, savedAt:null, editing:null, dateTouched:false, saveTimer:0, retryTimer:0,

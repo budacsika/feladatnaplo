@@ -201,6 +201,7 @@ Az adatfájlok (`*.csv`, `mentesek/`) a `.gitignore` miatt nem kerülnek verzió
 | Verzió | Újdonság |
 |---|---|
 | 2.21.0 | Témák: a színek változókba kerültek (a fix színek is), a kinézet témafájlokból épül (`src/themes/*.css`), téma-választó a fejlécben, mintatéma: Világos; a Sötét HUD kinézete változatlan |
+| 2.22.0 | Javítás: a Tárolóból (és bárhonnan) törölt feladat nem támad fel másnap. Ha a törlés után a CSV-mentés nem sikerült (zárolt fájl, lejárt engedély, bezárt böngésző), a törlés jelzése elveszett, és újranyitáskor a lemezről visszajött a feladat. Mostantól a függő mentés jelzője és a törlés-jelzések a helyi tükörben maradnak a sikeres mentésig, újranyitáskor az egyesítés figyelembe veszi őket |
 | 2.20.0 | Szüneteltetett nyitott feladaton `⏸` jelzés és az eddig ráfordított idő; futó feladaton a korábbi munkamenetek összege (`korábban …`) |
 | 2.19.0 | Megjegyzések: a feladat szövege mellett jelvény mutatja a megjegyzések számát (💬 3), kész feladaton is; a jelvényre (vagy a 💬 gombra) kattintva a feladat összes megjegyzése időbélyeggel, időrendben megnyílik, alatta új is írható |
 | 2.18.0 | Kategória-definíciók: a címkére, a besorolás-gombokra, a menüre, a szűrőre és a munkaidő-térkép sávjaira víve megjelenik a definíció; a Kategóriák panelen szerkeszthető (új kategóriánál is megadható); a gyakori nevekhez (support, Napi teendők, Hibakeresés, Meeting, Új fejlesztés) javasolt definíció kerül be, ha a fájlban még nincs `leiras` oszlop; új `leiras` oszlop a `kategoriak.csv`-ben |

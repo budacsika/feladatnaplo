@@ -8,7 +8,7 @@ import { catsToCSV, defaultCats, mergeCatsInto, parseCats, reconcileCats } from 
 import { generateDue } from './templates.js';
 import { mergePeopleInto, parsePeople, peopleToCSV, reconcilePeople, seedPeople } from './people-model.js';
 import { render } from './render.js';
-import { BACKUP_DIR, BACKUP_KEEP, CAT_FILE, DB_NAME, FILE_NAME, HIST_FILE, LS, LS_H, LS_C, LS_OFF, LS_P, LS_S, LS_T, PEOPLE_FILE, SESS_FILE, STORE, TPL_FILE, ov, st } from './state.js';
+import { BACKUP_DIR, BACKUP_KEEP, CAT_FILE, DB_NAME, FILE_NAME, HIST_FILE, LS, LS_H, LS_C, LS_DEL, LS_OFF, LS_P, LS_S, LS_T, PEOPLE_FILE, SESS_FILE, STORE, TPL_FILE, ov, st } from './state.js';
 import { renderStatus, toast } from './status.js';
 import { mergeInto } from './tasks.js';
 import { pad, todayStr } from './util.js';
@@ -25,6 +25,7 @@ export const persistLocal = () => {
   try { localStorage.setItem(LS, toCSV(st.tasks)); localStorage.setItem(LS_P, peopleToCSV(st.people)); } catch {}
   try { localStorage.setItem(LS_H, histToCSV(st.hist)); } catch {}   // külön: ha a napló miatt betelne a tár, a feladatok ettől még mentődnek
   try { localStorage.setItem(LS_T, templatesToCSV(st.templates)); localStorage.setItem(LS_C, catsToCSV(st.cats)); } catch {}
+  try { st.deleted.size && getOffline() ? localStorage.setItem(LS_DEL, JSON.stringify([...st.deleted].slice(-2000))) : localStorage.removeItem(LS_DEL); } catch {}   // a törlések jelzése is: ha a lemezre mentés nem sikerül, újranyitáskor sem támad fel a törölt feladat
   try { localStorage.setItem(LS_S, sessionsToCSV(st.sessions)); } catch {}   // a futó munkamenet is: oldalfrissítés / összeomlás után innen áll helyre
 };
 
@@ -37,6 +38,7 @@ export const loadMirror = () => {
     const rt = localStorage.getItem(LS_T); st.templates = rt ? parseTemplates(rt) : [];
     const rc = localStorage.getItem(LS_C); st.cats = rc ? parseCats(rc) : defaultCats();
     reconcileCats(st.tasks, st.cats); reconcileCats(st.templates, st.cats);
+    try { for (const id of JSON.parse(localStorage.getItem(LS_DEL) || '[]')) if (typeof id === 'string') st.deleted.add(id); } catch {}
     const rs = localStorage.getItem(LS_S); st.sessions = rs ? parseSessions(rs).sessions : [];
   } catch {}
   resetSnap();
@@ -44,7 +46,7 @@ export const loadMirror = () => {
 
 export const getOffline = () => { try { return localStorage.getItem(LS_OFF) === '1'; } catch { return false; } };
 
-export const setOffline = b => { try { b ? localStorage.setItem(LS_OFF, '1') : localStorage.removeItem(LS_OFF); } catch {} };
+export const setOffline = b => { try { if (b) localStorage.setItem(LS_OFF, '1'); else { localStorage.removeItem(LS_OFF); localStorage.removeItem(LS_DEL); } } catch {} };   // sikeres mentés után a helyi tükör és a lemez egyezik: a törlés-jelzések sem kellenek tovább
 
 /* ---------- fájlműveletek ---------- */
 export async function decodeFile(file){
@@ -179,8 +181,8 @@ export async function reconnect(){
 export function queueSave(kind){                                              // kind: 'p' = csak a megbízók listája, 's' = csak a munkamenetek, 'h' = csak az előzmények, 't' = csak a sablonok
   logChanges();                                                               // mi változott a feladatokban → előzmény-események
   if (kind === 'p') st.dirtyP = true; else if (kind === 's') { if (!st.sessBlocked) st.dirtyS = true; } else if (kind === 'h') st.dirtyH = true; else if (kind === 't') st.dirtyT = true; else if (kind === 'c') st.dirtyC = true; else st.dirty = true;
+  setOffline(true);                                                           // amíg a lemezre írás nem sikerült, a helyi tükör az újabb: bezárás / hiba után újranyitáskor egyesül, nem veszik el (a sikeres mentés törli)
   persistLocal();
-  if (st.mode !== 'folder') setOffline(true);
   renderStatus();
   clearTimeout(st.saveTimer); st.saveTimer = setTimeout(flush, 300);
 }
@@ -226,6 +228,7 @@ export async function flush(){
     st.savedAt = new Date(); setOffline(false);
   } catch (e) {
     st.dirty = true; st.dirtyP = true; st.dirtyH = true; st.dirtyS = !st.sessBlocked; st.dirtyT = true; st.dirtyC = true; st.err = e;
+    setOffline(true); persistLocal();                                       // sikertelen mentés: a törlés-jelzések és a tükör megmaradnak a következő indításig
     if (e && e.name === 'NotAllowedError') st.mode = 'needperm';
     else st.retryTimer = setTimeout(flush, 15000);
   } finally { st.saving = false; renderStatus(); }

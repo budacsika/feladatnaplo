@@ -860,7 +860,7 @@ button.hm-c:hover{outline:1px solid var(--ink)}
   var define_THEMES_default = [{ id: "hud", name: "S\xF6t\xE9t HUD" }, { id: "light", name: "Vil\xE1gos" }];
 
   // src/state.js
-  var VERSION = true ? "2.21.0" : "dev";
+  var VERSION = true ? "2.22.0" : "dev";
   var THEMES = typeof define_THEMES_default === "object" ? define_THEMES_default : [{ id: "hud", name: "S\xF6t\xE9t HUD" }];
   var LS_THEME = "feladatnaplo.theme";
   var FILE_NAME = "feladatnaplo.csv";
@@ -870,6 +870,7 @@ button.hm-c:hover{outline:1px solid var(--ink)}
   var STORE = "kv";
   var LS = "feladatnaplo.v1";
   var LS_OFF = "feladatnaplo.v1.offline";
+  var LS_DEL = "feladatnaplo.v1.deleted";
   var LS_DASH = "feladatnaplo.dash";
   var LS_P = "feladatnaplo.v1.people";
   var LS_PPL = "feladatnaplo.ppl";
@@ -3581,6 +3582,10 @@ A(z) ${mine.length} feladat a(z) \u201E${other.nev}\u201D al\xE1 ker\xFCl.`)) re
     } catch {
     }
     try {
+      st.deleted.size && getOffline() ? localStorage.setItem(LS_DEL, JSON.stringify([...st.deleted].slice(-2e3))) : localStorage.removeItem(LS_DEL);
+    } catch {
+    }
+    try {
       localStorage.setItem(LS_S, sessionsToCSV(st.sessions));
     } catch {
     }
@@ -3600,6 +3605,10 @@ A(z) ${mine.length} feladat a(z) \u201E${other.nev}\u201D al\xE1 ker\xFCl.`)) re
       st.cats = rc ? parseCats(rc) : defaultCats();
       reconcileCats(st.tasks, st.cats);
       reconcileCats(st.templates, st.cats);
+      try {
+        for (const id of JSON.parse(localStorage.getItem(LS_DEL) || "[]")) if (typeof id === "string") st.deleted.add(id);
+      } catch {
+      }
       const rs = localStorage.getItem(LS_S);
       st.sessions = rs ? parseSessions(rs).sessions : [];
     } catch {
@@ -3615,7 +3624,11 @@ A(z) ${mine.length} feladat a(z) \u201E${other.nev}\u201D al\xE1 ker\xFCl.`)) re
   };
   var setOffline = (b) => {
     try {
-      b ? localStorage.setItem(LS_OFF, "1") : localStorage.removeItem(LS_OFF);
+      if (b) localStorage.setItem(LS_OFF, "1");
+      else {
+        localStorage.removeItem(LS_OFF);
+        localStorage.removeItem(LS_DEL);
+      }
     } catch {
     }
   };
@@ -3797,8 +3810,8 @@ A(z) ${mine.length} feladat a(z) \u201E${other.nev}\u201D al\xE1 ker\xFCl.`)) re
     else if (kind === "t") st.dirtyT = true;
     else if (kind === "c") st.dirtyC = true;
     else st.dirty = true;
+    setOffline(true);
     persistLocal();
-    if (st.mode !== "folder") setOffline(true);
     renderStatus();
     clearTimeout(st.saveTimer);
     st.saveTimer = setTimeout(flush, 300);
@@ -3869,6 +3882,8 @@ A(z) ${mine.length} feladat a(z) \u201E${other.nev}\u201D al\xE1 ker\xFCl.`)) re
       st.dirtyT = true;
       st.dirtyC = true;
       st.err = e;
+      setOffline(true);
+      persistLocal();
       if (e && e.name === "NotAllowedError") st.mode = "needperm";
       else st.retryTimer = setTimeout(flush, 15e3);
     } finally {
